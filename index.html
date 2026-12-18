@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- © 2026 ririgames. All rights reserved. Unauthorized copying or redistribution is prohibited. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -6,12 +7,13 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>Riri's Lost Legacy — Ancient Temple Adventure</title>
+    <title>Riri and the Heart of Surya — A ririgames Temple Adventure</title>
     <meta
       name="description"
       content="A 3D third-person temple exploration adventure set in an ancient Indian jungle ruin at sunset."
     />
-    <meta property="og:title" content="Riri's Lost Legacy" />
+    <meta property="og:title" content="Riri and the Heart of Surya" />
+    <meta name="author" content="ririgames" />
     <meta
       property="og:description"
       content="Explore a lost Indian temple complex at sunset. Climb vines, solve statue and sunbeam puzzles, evade hazards and a rival hunter, and unlock the inner sanctum."
@@ -580,6 +582,20 @@
         margin-bottom: 2px;
       }
 
+      .screen-by {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: -6px 0 14px;
+        letter-spacing: 0.04em;
+      }
+
+      .rg-credit {
+        margin-top: 18px;
+        font-size: 11px;
+        color: var(--text-muted);
+        opacity: 0.8;
+      }
+
       /* Mobile Touch Controls Overlay */
       #mobile-controls {
         position: fixed;
@@ -949,7 +965,8 @@
     <div id="title-screen" class="screen-overlay">
       <div class="screen-card">
         <div class="screen-kicker">Ancient Temple Adventure · Western Ghats</div>
-        <h1 class="screen-title">Riri's Lost Legacy</h1>
+        <h1 class="screen-title">Riri and the Heart of Surya</h1>
+        <div class="screen-by">A ririgames adventure</div>
         <p class="screen-desc">
           Deep beneath a sunset jungle canopy lies the Hoysala temple complex of Aranya. Grapple
           across chasms, scale mossy vines, solve guardian &amp; sunbeam puzzles, and outfight rival
@@ -966,6 +983,7 @@
           <div><strong>H</strong> Hints Journal</div>
         </div>
         <button id="btn-start" class="primary-cta" type="button">Begin Expedition</button>
+        <div class="rg-credit">© 2026 ririgames. All rights reserved.</div>
       </div>
     </div>
 
@@ -997,11 +1015,61 @@
           </div>
         </div>
         <button id="btn-replay" class="primary-cta" type="button">Play Again</button>
+        <div class="rg-credit">© 2026 ririgames. All rights reserved.</div>
       </div>
     </div>
 
-    <!-- Three.js r128 from cdnjs -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- CrazyGames SDK (loads before game code; only active on CrazyGames and localhost) -->
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+    <script>
+      // ririgames platform bridge: safe no-ops when the SDK is not available
+      window.RG = {
+        sdk: null,
+        ctx: null,
+        adPlaying: false,
+        ready: (async function () {
+          try {
+            const s = window.CrazyGames && window.CrazyGames.SDK;
+            if (!s) return null;
+            await s.init();
+            window.RG.sdk = s.environment === "disabled" ? null : s;
+          } catch (_) {
+            window.RG.sdk = null;
+          }
+          return window.RG.sdk;
+        })(),
+        start() { window.RG.ready.then((s) => { try { s && s.game.gameplayStart(); } catch (_) {} }); },
+        stop() { window.RG.ready.then((s) => { try { s && s.game.gameplayStop(); } catch (_) {} }); },
+        happy() { window.RG.ready.then((s) => { try { s && s.game.happytime(); } catch (_) {} }); },
+        // Midgame ad at a natural break; always calls done() afterwards
+        ad(done) {
+          window.RG.ready.then((s) => {
+            if (!s) return done();
+            let finished = false;
+            const end = () => {
+              if (finished) return;
+              finished = true;
+              window.RG.adPlaying = false;
+              try { window.RG.ctx && window.RG.ctx.resume(); } catch (_) {}
+              done();
+            };
+            try {
+              s.ad.requestAd("midgame", {
+                adStarted: () => {
+                  window.RG.adPlaying = true;
+                  try { window.RG.ctx && window.RG.ctx.suspend(); } catch (_) {}
+                },
+                adFinished: end,
+                adError: end,
+              });
+            } catch (_) { end(); }
+          });
+        },
+      };
+    </script>
+
+    <!-- Three.js r128 (bundled locally, MIT license) -->
+    <script src="./three.min.js"></script>
 
     <script>
       (function () {
@@ -3985,6 +4053,7 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           audioCtx = new AC();
+          window.RG.ctx = audioCtx;
 
           // Subtle ambient jungle wind loop
           const bufSize = audioCtx.sampleRate * 2;
@@ -4010,7 +4079,7 @@
         }
 
         function playSound(type) {
-          if (!audioEnabled || !audioCtx) return;
+          if (!audioEnabled || !audioCtx || window.RG.adPlaying) return;
           if (audioCtx.state === "suspended") audioCtx.resume();
           const now = audioCtx.currentTime;
 
@@ -4087,6 +4156,8 @@
 
         function toggleHintDrawer() {
           hintDrawerEl.classList.toggle("open");
+          if (hintDrawerEl.classList.contains("open")) window.RG.stop();
+          else window.RG.start();
         }
 
         const btnTouchInteractEl = document.getElementById("btn-touch-interact");
@@ -4297,10 +4368,11 @@
           gameState = "PLAYING";
           showStatusBanner("Find the 3 Sacred Relics to Unseal Surya's Sanctum");
           safeRequestPointerLock();
+          window.RG.start();
         });
 
         document.getElementById("btn-replay").addEventListener("click", () => {
-          window.location.reload();
+          window.RG.ad(() => window.location.reload());
         });
 
         const _projVec = new THREE.Vector3();
@@ -4491,6 +4563,8 @@
             document.getElementById("win-treasures").textContent = `${collectedTreasuresCount} / 8`;
             hudEl.classList.remove("active");
             winScreen.classList.remove("hidden");
+            window.RG.stop();
+            window.RG.happy();
           }
 
           // Nearby Interaction Prompt Check

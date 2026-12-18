@@ -1,0 +1,9 @@
+Copyright (c) 2026 ririgames. All rights reserved.
+
+"Riri and the Heart of Surya" and its source code, design, levels, story and
+original assets may not be copied, modified, redistributed, or sold without
+written permission from ririgames.
+
+Third-party software:
+three.js (r128) is used under the MIT License, Copyright © 2010-2021 three.js
+authors. See THREE-LICENSE.txt.
