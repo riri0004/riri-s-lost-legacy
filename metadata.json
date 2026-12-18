@@ -1,0 +1,6 @@
+{
+  "name": "Surya's Sanctum",
+  "description": "A 3D third-person temple exploration adventure set in an ancient Indian jungle ruin at sunset.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

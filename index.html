@@ -1,0 +1,4724 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Riri's Lost Legacy — Ancient Temple Adventure</title>
+    <meta
+      name="description"
+      content="A 3D third-person temple exploration adventure set in an ancient Indian jungle ruin at sunset."
+    />
+    <meta property="og:title" content="Riri's Lost Legacy" />
+    <meta
+      property="og:description"
+      content="Explore a lost Indian temple complex at sunset. Climb vines, solve statue and sunbeam puzzles, evade hazards and a rival hunter, and unlock the inner sanctum."
+    />
+    <meta property="og:type" content="website" />
+    <style>
+      /* ======================================================================
+         STYLES & TYPOGRAPHY (Self-contained, zero external dependencies)
+         ====================================================================== */
+      :root {
+        --bg-obsidian: #130d0a;
+        --panel-bg: rgba(22, 15, 11, 0.88);
+        --panel-border: rgba(244, 180, 90, 0.28);
+        --gold-primary: #f5b452;
+        --gold-bright: #ffd98e;
+        --terracotta: #d96b38;
+        --emerald: #4ade80;
+        --crimson: #f87171;
+        --text-main: #f7efe5;
+        --text-muted: #c9b5a0;
+        --font-display: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+        --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        background: var(--bg-obsidian);
+        color: var(--text-main);
+        font-family: var(--font-ui);
+      }
+
+      #game-canvas-wrap {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      /* HUD Overlay Layer */
+      #hud {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        display: none;
+        padding: 20px 24px;
+      }
+
+      #hud.active {
+        display: block;
+      }
+
+      .hud-panel {
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        pointer-events: auto;
+      }
+
+      /* Top-Left Relic & Objective Panel */
+      #hud-top-left {
+        position: absolute;
+        top: 20px;
+        left: 24px;
+        padding: 14px 18px;
+        min-width: 270px;
+        max-width: 360px;
+      }
+
+      .hud-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 10px;
+      }
+
+      .hud-section-label {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      .relic-count-text {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--gold-bright);
+      }
+
+      .relic-slots {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .relic-slot {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 12px;
+        color: var(--text-muted);
+        transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+      }
+
+      .relic-slot.collected {
+        background: rgba(245, 180, 82, 0.14);
+        border-color: rgba(245, 180, 82, 0.55);
+        color: var(--gold-bright);
+      }
+
+      .relic-icon {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        opacity: 0.4;
+      }
+
+      .relic-slot.collected .relic-icon {
+        opacity: 1;
+      }
+
+      .health-bar-wrap {
+        margin-bottom: 10px;
+      }
+
+      .health-bar-track {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 5px;
+      }
+
+      .health-bar-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #dc2626 0%, #f59e0b 50%, #4ade80 100%);
+        transition: width 0.18s ease;
+      }
+
+      #hud-objective {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text-main);
+      }
+
+      /* Top-Right Controls & Hint Toggle */
+      #hud-top-right {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .hud-btn {
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        color: var(--text-main);
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        pointer-events: auto;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+      }
+
+      .hud-btn:hover {
+        background: rgba(45, 30, 20, 0.94);
+        border-color: var(--gold-primary);
+      }
+
+      .hud-btn:active {
+        transform: scale(0.97);
+      }
+
+      /* Hint Drawer */
+      #hint-drawer {
+        position: absolute;
+        top: 66px;
+        right: 24px;
+        width: 340px;
+        max-height: 70vh;
+        overflow-y: auto;
+        padding: 16px 18px;
+        display: none;
+      }
+
+      #hint-drawer.open {
+        display: block;
+      }
+
+      #hint-drawer h3 {
+        font-family: var(--font-display);
+        font-size: 17px;
+        color: var(--gold-bright);
+        margin-bottom: 10px;
+      }
+
+      .hint-item {
+        padding: 10px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .hint-item-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--gold-primary);
+        margin-bottom: 4px;
+      }
+
+      .hint-item-body {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text-muted);
+      }
+
+      .controls-grid {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .controls-key {
+        font-family: var(--font-mono);
+        color: var(--text-main);
+        font-weight: 600;
+      }
+
+      /* Bottom-Center Prompt & Clue Toast */
+      #hud-bottom-center {
+        position: absolute;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: min(560px, 92vw);
+      }
+
+      #clue-toast {
+        display: none;
+        width: 100%;
+        padding: 14px 18px;
+        text-align: center;
+      }
+
+      #clue-toast.visible {
+        display: block;
+      }
+
+      #clue-toast-title {
+        font-family: var(--font-display);
+        font-size: 15px;
+        color: var(--gold-bright);
+        margin-bottom: 4px;
+      }
+
+      #clue-toast-text {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-main);
+      }
+
+      #interact-prompt {
+        display: none;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--gold-bright);
+        letter-spacing: 0.02em;
+      }
+
+      #interact-prompt.visible {
+        display: block;
+      }
+
+      /* Top-Center Status Banner (Checkpoints / Respawn / Door Unlocked) */
+      #status-banner {
+        position: absolute;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-10px);
+        opacity: 0;
+        padding: 10px 20px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        color: var(--gold-bright);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        white-space: nowrap;
+      }
+
+      #status-banner.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Subtle Crosshair */
+      #crosshair {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        margin: -3px 0 0 -3px;
+        border-radius: 50%;
+        background: rgba(255, 224, 165, 0.55);
+        border: 1px solid rgba(20, 12, 8, 0.7);
+      }
+
+      /* Pointer Lock Hint Strip */
+      #look-mode-note {
+        position: absolute;
+        bottom: 20px;
+        left: 24px;
+        font-size: 12px;
+        color: var(--text-muted);
+        background: rgba(19, 13, 10, 0.72);
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      /* 3D Screen-Projected Grapple & Takedown Reticles */
+      #grapple-reticle {
+        position: absolute;
+        display: none;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        text-align: center;
+      }
+
+      #grapple-reticle.visible {
+        display: block;
+      }
+
+      .grapple-diamond {
+        width: 22px;
+        height: 22px;
+        margin: 0 auto 4px;
+        border: 2px solid #ffd98e;
+        background: rgba(245, 180, 82, 0.28);
+        transform: rotate(45deg);
+        box-shadow: 0 0 14px rgba(245, 180, 82, 0.75);
+      }
+
+      .grapple-label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff3d1;
+        background: rgba(20, 14, 10, 0.85);
+        padding: 2px 7px;
+        border-radius: 4px;
+        border: 1px solid rgba(245, 180, 82, 0.45);
+        white-space: nowrap;
+      }
+
+      #enemy-marker {
+        position: absolute;
+        display: none;
+        transform: translate(-50%, -100%);
+        pointer-events: none;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: #fef3c7;
+        background: rgba(153, 27, 27, 0.9);
+        border: 1px solid rgba(252, 165, 165, 0.6);
+        padding: 3px 9px;
+        border-radius: 5px;
+        white-space: nowrap;
+      }
+
+      #enemy-marker.stealth {
+        background: rgba(20, 83, 45, 0.92);
+        border-color: rgba(134, 239, 172, 0.7);
+      }
+
+      #enemy-marker.visible {
+        display: block;
+      }
+
+      /* Damage / Respawn Flash */
+      #damage-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        background: radial-gradient(circle, transparent 40%, rgba(180, 38, 22, 0.72) 100%);
+        opacity: 0;
+        transition: opacity 0.22s ease;
+      }
+
+      #damage-flash.active {
+        opacity: 1;
+      }
+
+      /* Fullscreen Overlays: Title Screen & Win Screen */
+      .screen-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        background: radial-gradient(
+          circle at 50% 42%,
+          rgba(38, 22, 14, 0.72) 0%,
+          rgba(12, 8, 6, 0.92) 100%
+        );
+      }
+
+      .screen-overlay.hidden {
+        display: none;
+      }
+
+      .screen-card {
+        width: min(560px, 94vw);
+        background: rgba(22, 15, 11, 0.94);
+        border: 1px solid rgba(245, 180, 82, 0.35);
+        border-radius: 14px;
+        padding: 36px 40px;
+        text-align: center;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      }
+
+      .screen-kicker {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--terracotta);
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+
+      .screen-title {
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 4vw, 2.85rem);
+        line-height: 1.15;
+        color: var(--gold-bright);
+        margin-bottom: 14px;
+        font-weight: 700;
+      }
+
+      .screen-desc {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text-muted);
+        margin-bottom: 24px;
+      }
+
+      .controls-summary {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 16px;
+        text-align: left;
+        padding: 16px 18px;
+        margin-bottom: 26px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .controls-summary strong {
+        color: var(--gold-bright);
+        font-family: var(--font-mono);
+        font-weight: 600;
+      }
+
+      .primary-cta {
+        display: inline-block;
+        padding: 13px 32px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 217, 142, 0.5);
+        background: linear-gradient(180deg, #e58e35 0%, #c65d24 100%);
+        color: #fffaf2;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(217, 107, 56, 0.35);
+        transition: transform 0.15s ease, filter 0.15s ease;
+      }
+
+      .primary-cta:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+
+      .primary-cta:active {
+        transform: translateY(0);
+      }
+
+      .win-stats {
+        display: flex;
+        justify-content: center;
+        gap: 28px;
+        margin: 0 0 26px;
+        padding: 14px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .win-stat-val {
+        display: block;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--gold-bright);
+        margin-bottom: 2px;
+      }
+
+      /* Mobile Touch Controls Overlay */
+      #mobile-controls {
+        position: fixed;
+        inset: 0;
+        z-index: 11;
+        display: none;
+        pointer-events: none;
+      }
+
+      #hud-top-left,
+      #hud-top-right,
+      #hint-drawer {
+        z-index: 16;
+      }
+
+      body.touch-active #hud.active #mobile-controls {
+        display: block;
+      }
+
+      body.touch-active #look-mode-note {
+        display: none;
+      }
+
+      #touch-look-zone {
+        position: absolute;
+        inset: 0;
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      #touch-stick-zone {
+        position: absolute;
+        left: max(16px, env(safe-area-inset-left));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        width: 132px;
+        height: 132px;
+        pointer-events: auto;
+        touch-action: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #touch-stick-base {
+        width: 108px;
+        height: 108px;
+        border-radius: 50%;
+        background: rgba(22, 15, 11, 0.56);
+        border: 2px solid rgba(245, 180, 82, 0.42);
+        box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+        position: relative;
+      }
+
+      #touch-stick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #ffd98e, #c65d24);
+        border: 2px solid rgba(255, 240, 200, 0.7);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      }
+
+      #touch-actions {
+        position: absolute;
+        right: max(14px, env(safe-area-inset-right));
+        bottom: max(16px, env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: 9px;
+        align-items: end;
+        justify-items: center;
+        pointer-events: none;
+      }
+
+      .touch-btn {
+        pointer-events: auto;
+        touch-action: none;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(245, 180, 82, 0.45);
+        background: rgba(22, 15, 11, 0.78);
+        color: #f7efe5;
+        font-family: var(--font-ui);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+        transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+      }
+
+      .touch-btn:active,
+      .touch-btn.pressed {
+        transform: scale(0.91);
+        background: rgba(217, 107, 56, 0.72);
+        border-color: #ffd98e;
+      }
+
+      .touch-btn.primary-jump {
+        width: 64px;
+        height: 64px;
+        font-size: 12px;
+        background: rgba(198, 93, 36, 0.65);
+        border-color: rgba(255, 217, 142, 0.7);
+      }
+
+      .touch-btn.ready {
+        background: rgba(217, 138, 38, 0.86);
+        border-color: #ffe8a3;
+        color: #fffaf0;
+        box-shadow: 0 0 16px rgba(245, 180, 82, 0.65);
+      }
+
+      .touch-btn.sprint-pill {
+        width: 54px;
+        height: 30px;
+        border-radius: 16px;
+        font-size: 10px;
+      }
+
+      .touch-btn.sprint-pill.active {
+        background: rgba(74, 222, 128, 0.34);
+        border-color: #4ade80;
+        color: #dcfce7;
+      }
+
+      /* WebGL / Load Error Overlay */
+      #webgl-error {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #130d0a;
+      }
+
+      #webgl-error.visible {
+        display: flex;
+      }
+
+      /* Responsive Mobile & Small Screen Layout */
+      @media (max-width: 820px), (pointer: coarse) {
+        #hud {
+          padding: 10px 12px;
+        }
+        #hud-top-left {
+          top: max(10px, env(safe-area-inset-top));
+          left: max(10px, env(safe-area-inset-left));
+          padding: 8px 11px;
+          min-width: 0;
+          width: min(215px, 56vw);
+        }
+        .hud-title-row {
+          gap: 8px;
+          margin-bottom: 6px;
+        }
+        .hud-section-label {
+          font-size: 9px;
+        }
+        .relic-count-text {
+          font-size: 11px;
+        }
+        .relic-slots {
+          gap: 5px;
+          padding-bottom: 6px;
+          margin-bottom: 6px;
+        }
+        .relic-slot {
+          padding: 4px 5px;
+          gap: 4px;
+          font-size: 10px;
+        }
+        .relic-icon {
+          width: 12px;
+          height: 12px;
+        }
+        #hud-objective {
+          font-size: 11px;
+          line-height: 1.3;
+        }
+        #hud-top-right {
+          top: max(10px, env(safe-area-inset-top));
+          right: max(10px, env(safe-area-inset-right));
+          gap: 6px;
+        }
+        .hud-btn {
+          padding: 6px 10px;
+          font-size: 11px;
+        }
+        #hint-drawer {
+          top: 52px;
+          right: 10px;
+          width: min(320px, calc(100vw - 20px));
+          max-height: 62vh;
+          padding: 12px 14px;
+          z-index: 15;
+        }
+        #status-banner {
+          top: auto;
+          bottom: 162px;
+          font-size: 12px;
+          padding: 6px 12px;
+          max-width: 90vw;
+          white-space: normal;
+          text-align: center;
+        }
+        #hud-bottom-center {
+          bottom: 160px;
+          width: min(340px, 86vw);
+        }
+        #interact-prompt {
+          font-size: 11px;
+          padding: 6px 12px;
+        }
+        .screen-overlay {
+          align-items: flex-start;
+        }
+        .screen-card {
+          margin: auto;
+          padding: 20px 18px;
+        }
+        .screen-desc {
+          font-size: 13px;
+          margin-bottom: 14px;
+        }
+        .controls-summary {
+          gap: 6px 10px;
+          padding: 10px 12px;
+          margin-bottom: 16px;
+          font-size: 11px;
+        }
+        .win-stats {
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-canvas-wrap"></div>
+    <div id="damage-flash"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div id="hud-top-left" class="hud-panel">
+        <div class="health-bar-wrap">
+          <div class="hud-title-row" style="margin-bottom: 2px;">
+            <span class="hud-section-label">Vitality</span>
+            <span id="health-text" class="relic-count-text">100 HP</span>
+          </div>
+          <div class="health-bar-track">
+            <div id="health-fill" class="health-bar-fill"></div>
+          </div>
+        </div>
+        <div class="hud-title-row">
+          <span class="hud-section-label">Relics · Hoysala Gold</span>
+          <span class="relic-count-text"><span id="relic-counter">0 / 3</span> · <span id="treasure-counter">0 / 8</span></span>
+        </div>
+        <div class="relic-slots">
+          <div id="slot-0" class="relic-slot">
+            <svg class="relic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l2.5 5.5L20 10l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1.5L12 3z" />
+            </svg>
+            <span>Lotus</span>
+          </div>
+          <div id="slot-1" class="relic-slot">
+            <svg class="relic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+            </svg>
+            <span>Surya</span>
+          </div>
+          <div id="slot-2" class="relic-slot">
+            <svg class="relic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 19 9 12 22 5 9 12 2" />
+            </svg>
+            <span>Naga</span>
+          </div>
+        </div>
+        <div id="hud-objective">
+          Follow the grand avenue north or explore the West &amp; East ruins to recover 3 relics.
+        </div>
+      </div>
+
+      <div id="hud-top-right">
+        <button id="btn-hints" class="hud-btn" type="button">Journal (H)</button>
+        <button id="btn-audio" class="hud-btn" type="button">Sound: On</button>
+      </div>
+
+      <div id="hint-drawer" class="hud-panel">
+        <h3>Explorer's Journal</h3>
+        <div id="hint-list"></div>
+        <div class="controls-grid">
+          <span class="controls-key">WASD</span><span>Move / Climb / Swing</span>
+          <span class="controls-key">Shift</span><span>Sprint</span>
+          <span class="controls-key">Space</span><span>Jump / Mantle / Release Rope</span>
+          <span class="controls-key">F / R-Click</span><span>Grapple Hook Swing</span>
+          <span class="controls-key">Q / L-Click</span><span>Strike / Stealth Takedown</span>
+          <span class="controls-key">C</span><span>Dodge Roll</span>
+          <span class="controls-key">E</span><span>Rotate / Read Tablet</span>
+          <span class="controls-key">H</span><span>Toggle Journal</span>
+        </div>
+      </div>
+
+      <div id="status-banner" class="hud-panel">Checkpoint Reached</div>
+
+      <div id="grapple-reticle">
+        <div class="grapple-diamond"></div>
+        <div id="grapple-reticle-label" class="grapple-label">F · Grapple</div>
+      </div>
+
+      <div id="enemy-marker"></div>
+
+      <div id="hud-bottom-center">
+        <div id="clue-toast" class="hud-panel">
+          <div id="clue-toast-title">Ancient Tablet</div>
+          <div id="clue-toast-text"></div>
+        </div>
+        <div id="interact-prompt" class="hud-panel">Press E to Interact</div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="look-mode-note">Click view to lock cursor · F Grapple · C Roll · Q Strike/Takedown · Esc free cursor</div>
+
+      <!-- Mobile Touch Controls (auto-shown on touch devices) -->
+      <div id="mobile-controls">
+        <div id="touch-look-zone"></div>
+        <div id="touch-stick-zone">
+          <div id="touch-stick-base">
+            <div id="touch-stick-knob"></div>
+          </div>
+        </div>
+        <div id="touch-actions">
+          <button id="btn-touch-interact" class="touch-btn" type="button">Use</button>
+          <button id="btn-touch-grapple" class="touch-btn" type="button">Grapple</button>
+          <button id="btn-touch-sprint" class="touch-btn sprint-pill" type="button">Sprint</button>
+          <button id="btn-touch-roll" class="touch-btn" type="button">Roll</button>
+          <button id="btn-touch-strike" class="touch-btn" type="button">Strike</button>
+          <button id="btn-touch-jump" class="touch-btn primary-jump" type="button">Jump</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="webgl-error">
+      <div class="screen-card">
+        <div class="screen-kicker">Compatibility Notice</div>
+        <h1 class="screen-title" style="font-size: 1.65rem;">3D Graphics Unavailable</h1>
+        <p id="webgl-error-msg" class="screen-desc" style="margin-bottom: 18px;">
+          Your mobile browser could not initialize 3D WebGL rendering. Please open in Chrome or
+          Safari with hardware acceleration enabled and an active internet connection.
+        </p>
+        <button class="primary-cta" type="button" onclick="window.location.reload()">Retry</button>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="screen-overlay">
+      <div class="screen-card">
+        <div class="screen-kicker">Ancient Temple Adventure · Western Ghats</div>
+        <h1 class="screen-title">Riri's Lost Legacy</h1>
+        <p class="screen-desc">
+          Deep beneath a sunset jungle canopy lies the Hoysala temple complex of Aranya. Grapple
+          across chasms, scale mossy vines, solve guardian &amp; sunbeam puzzles, and outfight rival
+          mercenaries to unseal the Heart of Surya.
+        </p>
+        <div class="controls-summary">
+          <div><strong>WASD</strong> Move &amp; Climb</div>
+          <div><strong>Mouse</strong> Camera Look</div>
+          <div><strong>F / R-Click</strong> Grapple Swing</div>
+          <div><strong>Q / L-Click</strong> Strike / Takedown</div>
+          <div><strong>C</strong> Dodge Roll</div>
+          <div><strong>Space</strong> Jump / Mantle</div>
+          <div><strong>E</strong> Rotate / Read</div>
+          <div><strong>H</strong> Hints Journal</div>
+        </div>
+        <button id="btn-start" class="primary-cta" type="button">Begin Expedition</button>
+      </div>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen" class="screen-overlay hidden">
+      <div class="screen-card">
+        <div class="screen-kicker">Inner Chamber Unsealed</div>
+        <h1 class="screen-title">The Heart of Surya</h1>
+        <p class="screen-desc">
+          You recovered all three sacred relics, mastered the ancient Hoysala mechanisms, and claimed
+          the Heart of Surya before the rival expedition could breach the inner sanctum.
+        </p>
+        <div class="win-stats">
+          <div>
+            <span id="win-time" class="win-stat-val">0:00</span>
+            <span>Time</span>
+          </div>
+          <div>
+            <span id="win-treasures" class="win-stat-val">0 / 8</span>
+            <span>Treasures</span>
+          </div>
+          <div>
+            <span id="win-deaths" class="win-stat-val">0</span>
+            <span>Respawns</span>
+          </div>
+          <div>
+            <span class="win-stat-val">3 / 3</span>
+            <span>Relics</span>
+          </div>
+        </div>
+        <button id="btn-replay" class="primary-cta" type="button">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Three.js r128 from cdnjs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ====================================================================
+        // SECTION 1: CORE ENGINE, RENDERER, PROCEDURAL TEXTURES & LIGHTING
+        // ====================================================================
+
+        function showFatalError(msg) {
+          const el = document.getElementById("webgl-error");
+          const msgEl = document.getElementById("webgl-error-msg");
+          if (msgEl && msg) msgEl.textContent = msg;
+          if (el) el.classList.add("visible");
+          const ts = document.getElementById("title-screen");
+          if (ts) ts.classList.add("hidden");
+        }
+
+        if (typeof THREE === "undefined") {
+          showFatalError(
+            "Unable to load the 3D engine on this network. Please check your connection and tap Retry."
+          );
+          return;
+        }
+
+        const isMobileDevice =
+          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+            navigator.userAgent
+          ) ||
+          (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+
+        const isSoftwareGl = (() => {
+          if (isMobileDevice) return false;
+          try {
+            const probe = document.createElement("canvas");
+            const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+            if (!gl) return true;
+            const ext = gl.getExtension("WEBGL_debug_renderer_info");
+            const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+            const gpu = String(gl.getParameter(param) || "");
+            const lose = gl.getExtension("WEBGL_lose_context");
+            if (lose) lose.loseContext();
+            return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+          } catch (_) {
+            return false;
+          }
+        })();
+
+        const container = document.getElementById("game-canvas-wrap");
+        const scene = new THREE.Scene();
+
+        // Warm sunset fog blending smoothly into the sky horizon
+        const FOG_COLOR = 0xa85535;
+        scene.background = new THREE.Color(FOG_COLOR);
+        scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0125);
+
+        const camera = new THREE.PerspectiveCamera(
+          62,
+          Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+          0.1,
+          240
+        );
+
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
+            antialias: !isSoftwareGl,
+            powerPreference: isMobileDevice ? "default" : "high-performance",
+            failIfMajorPerformanceCaveat: false,
+          });
+        } catch (err) {
+          showFatalError(
+            "3D WebGL could not start on this device browser. Try opening this link in Chrome or Safari."
+          );
+          return;
+        }
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(
+          isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2)
+        );
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        renderer.shadowMap.enabled = !isSoftwareGl;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Procedural Canvas Textures (zero external assets)
+        function createSandstoneTexture(baseHex, veinHex, carvedGrid) {
+          const canvas = document.createElement("canvas");
+          canvas.width = 256;
+          canvas.height = 256;
+          const ctx = canvas.getContext("2d");
+
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(0, 0, 256, 256);
+
+          // Subtle grain & weathering speckles
+          for (let i = 0; i < 1600; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const s = 1 + Math.random() * 3;
+            ctx.fillStyle =
+              Math.random() > 0.5 ? "rgba(255,220,180,0.06)" : "rgba(30,15,10,0.08)";
+            ctx.fillRect(x, y, s, s);
+          }
+
+          if (carvedGrid) {
+            ctx.strokeStyle = veinHex;
+            ctx.lineWidth = 3;
+            for (let y = 0; y < 256; y += 64) {
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(256, y);
+              ctx.stroke();
+              const offset = (y / 64) % 2 === 0 ? 0 : 64;
+              for (let x = offset; x < 256; x += 128) {
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x, y + 64);
+                ctx.stroke();
+              }
+            }
+            // Decorative carved Indian lotus/geometric border line
+            ctx.strokeStyle = "rgba(245, 185, 95, 0.16)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(10, 10, 236, 236);
+          }
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+          return tex;
+        }
+
+        function createSunsetSkyTexture() {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1024;
+          canvas.height = 512;
+          const ctx = canvas.getContext("2d");
+
+          const grad = ctx.createLinearGradient(0, 0, 0, 512);
+          grad.addColorStop(0.0, "#1c1333");
+          grad.addColorStop(0.28, "#4b244a");
+          grad.addColorStop(0.5, "#b84b39");
+          grad.addColorStop(0.66, "#ee8f42");
+          grad.addColorStop(0.8, "#b05635");
+          grad.addColorStop(1.0, "#241914");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 1024, 512);
+
+          // Glowing setting sun disc
+          const sunX = 760;
+          const sunY = 265;
+          const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 175);
+          sunGlow.addColorStop(0, "rgba(255, 246, 210, 1)");
+          sunGlow.addColorStop(0.18, "rgba(255, 198, 102, 0.85)");
+          sunGlow.addColorStop(0.5, "rgba(235, 110, 52, 0.3)");
+          sunGlow.addColorStop(1, "rgba(235, 110, 52, 0)");
+          ctx.fillStyle = sunGlow;
+          ctx.fillRect(0, 0, 1024, 512);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        function createGlowSpriteTexture(innerColor, outerColor) {
+          const canvas = document.createElement("canvas");
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext("2d");
+          const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+          g.addColorStop(0, innerColor);
+          g.addColorStop(0.4, outerColor);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 64, 64);
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        function createGodRayTexture() {
+          const canvas = document.createElement("canvas");
+          canvas.width = 64;
+          canvas.height = 256;
+          const ctx = canvas.getContext("2d");
+          const g = ctx.createLinearGradient(0, 0, 0, 256);
+          g.addColorStop(0.0, "rgba(255, 215, 130, 0.0)");
+          g.addColorStop(0.25, "rgba(255, 200, 110, 0.24)");
+          g.addColorStop(0.75, "rgba(255, 175, 85, 0.14)");
+          g.addColorStop(1.0, "rgba(255, 160, 75, 0.0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 64, 256);
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        // Sky Dome + Environment Reflections (PMREM)
+        const skyTex = createSunsetSkyTexture();
+        const skyDome = new THREE.Mesh(
+          new THREE.SphereGeometry(185, 24, 16),
+          new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+        );
+        scene.add(skyDome);
+
+        try {
+          const pmremGen = new THREE.PMREMGenerator(renderer);
+          pmremGen.compileEquirectangularShader();
+          const envTarget = pmremGen.fromEquirectangular(skyTex);
+          scene.environment = envTarget.texture;
+          pmremGen.dispose();
+        } catch (_) {}
+
+        // Warm Sunset Directional Key Light + Cool Canopy Hemisphere Fill
+        const hemiLight = new THREE.HemisphereLight(0x886ea8, 0x2d3822, 0.72);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffb56b, 1.85);
+        sunLight.position.set(42, 34, -26);
+        sunLight.castShadow = !isSoftwareGl;
+        sunLight.shadow.mapSize.width = isMobileDevice ? 1024 : 2048;
+        sunLight.shadow.mapSize.height = isMobileDevice ? 1024 : 2048;
+        sunLight.shadow.camera.near = 5;
+        sunLight.shadow.camera.far = 140;
+        const dShadow = 52;
+        sunLight.shadow.camera.left = -dShadow;
+        sunLight.shadow.camera.right = dShadow;
+        sunLight.shadow.camera.top = dShadow;
+        sunLight.shadow.camera.bottom = -dShadow;
+        sunLight.shadow.bias = -0.0006;
+        sunLight.shadow.normalBias = 0.025;
+        scene.add(sunLight);
+
+        // Soft warm rim fill from the west horizon glow
+        const rimLight = new THREE.DirectionalLight(0xff7744, 0.48);
+        rimLight.position.set(-40, 18, 30);
+        scene.add(rimLight);
+
+        // Shared Materials Library
+        const texStoneBlock = createSandstoneTexture("#9c6b49", "rgba(42,24,14,0.35)", true);
+        texStoneBlock.repeat.set(2, 2);
+        const texStoneFloor = createSandstoneTexture("#875c40", "rgba(38,22,14,0.3)", true);
+        texStoneFloor.repeat.set(4, 4);
+        const texMossStone = createSandstoneTexture("#58613f", "rgba(26,32,18,0.28)", true);
+        texMossStone.repeat.set(3, 3);
+
+        const MAT = {
+          sandstone: new THREE.MeshStandardMaterial({
+            map: texStoneBlock,
+            roughness: 0.85,
+            metalness: 0.04,
+          }),
+          floorStone: new THREE.MeshStandardMaterial({
+            map: texStoneFloor,
+            roughness: 0.88,
+            metalness: 0.03,
+          }),
+          darkStone: new THREE.MeshStandardMaterial({
+            color: 0x4b382d,
+            roughness: 0.9,
+            metalness: 0.06,
+          }),
+          mossStone: new THREE.MeshStandardMaterial({
+            map: texMossStone,
+            roughness: 0.92,
+            metalness: 0.02,
+          }),
+          ledgeTrim: new THREE.MeshStandardMaterial({
+            color: 0xd9a86c,
+            roughness: 0.65,
+            metalness: 0.12,
+          }),
+          gold: new THREE.MeshStandardMaterial({
+            color: 0xf4b942,
+            roughness: 0.25,
+            metalness: 0.9,
+          }),
+          brass: new THREE.MeshStandardMaterial({
+            color: 0xd4943a,
+            roughness: 0.22,
+            metalness: 0.88,
+          }),
+          mirrorGlass: new THREE.MeshStandardMaterial({
+            color: 0xfff3d1,
+            emissive: 0x553b12,
+            roughness: 0.08,
+            metalness: 0.95,
+          }),
+          jungleFloor: new THREE.MeshStandardMaterial({
+            color: 0x26311d,
+            roughness: 0.96,
+            metalness: 0.0,
+          }),
+          bark: new THREE.MeshStandardMaterial({
+            color: 0x4a3122,
+            roughness: 0.94,
+            metalness: 0.0,
+          }),
+          foliage: new THREE.MeshStandardMaterial({
+            color: 0x355c2e,
+            roughness: 0.82,
+            metalness: 0.0,
+          }),
+          vine: new THREE.MeshStandardMaterial({
+            color: 0x3b7a36,
+            roughness: 0.72,
+            metalness: 0.0,
+            emissive: 0x0b1f09,
+          }),
+          water: new THREE.MeshStandardMaterial({
+            color: 0x26484b,
+            roughness: 0.12,
+            metalness: 0.45,
+          }),
+          crumbleStone: new THREE.MeshStandardMaterial({
+            color: 0xa66945,
+            roughness: 0.88,
+            metalness: 0.04,
+          }),
+          iron: new THREE.MeshStandardMaterial({
+            color: 0x3e3b3c,
+            roughness: 0.42,
+            metalness: 0.78,
+          }),
+        };
+
+        // ====================================================================
+        // SECTION 2: LEVEL ARCHITECTURE, RUINS, JUNGLE, VINES & HAZARDS
+        // ====================================================================
+
+        const colliders = []; // Static & dynamic solid AABBs
+        const climbableLedges = []; // Ledge edges the player can grab & mantle
+        const vines = []; // Hanging vines the player can grab & climb
+        const grapplePoints = []; // Overhead golden rings for rope swinging
+        const treasures = []; // Optional glittering Hoysala gold treasures
+        const crumblingFloors = []; // Slabs that shake, fall, and respawn
+        const spikeTraps = []; // Timed spike hazards
+        const checkpoints = []; // Braziers that save respawn position
+        const godRays = []; // Animated light shaft meshes
+        const torches = []; // Flickering torch flames
+
+        function registerBox(x, y, z, w, h, d, mat, opts = {}) {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          mesh.position.set(x, y, z);
+          mesh.castShadow = opts.castShadow !== false;
+          mesh.receiveShadow = opts.receiveShadow !== false;
+          scene.add(mesh);
+
+          if (opts.solid !== false) {
+            const box = {
+              minX: x - w / 2,
+              maxX: x + w / 2,
+              minY: y - h / 2,
+              maxY: y + h / 2,
+              minZ: z - d / 2,
+              maxZ: z + d / 2,
+              active: true,
+              tag: opts.tag || "wall",
+              mesh,
+            };
+            colliders.push(box);
+            return box;
+          }
+          return { mesh };
+        }
+
+        // Helper: create a ground-seated foundation terrace (extends down to y = -2)
+        function createTerrace(minX, maxX, minZ, maxZ, topY, mat = MAT.floorStone) {
+          const w = maxX - minX;
+          const d = maxZ - minZ;
+          const baseBottom = -2.2;
+          const h = topY - baseBottom;
+          const cx = (minX + maxX) * 0.5;
+          const cz = (minZ + maxZ) * 0.5;
+          const cy = baseBottom + h * 0.5;
+
+          const col = registerBox(cx, cy, cz, w, h, d, mat, {
+            castShadow: true,
+            receiveShadow: true,
+            tag: "terrace",
+          });
+
+          // Trim lip around terrace edge for architectural relief
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.16, 0.22, d + 0.16),
+            MAT.sandstone
+          );
+          trim.position.set(cx, topY - 0.12, cz);
+          trim.receiveShadow = true;
+          scene.add(trim);
+          return col;
+        }
+
+        // Composite 6-Part Ancient Carved Indian Pillar (bottom-center pivot)
+        function createCarvedPillar(x, y, z, height = 6.5, radius = 0.65, addCollider = true) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+
+          // 1. Stepped square plinth base
+          const plinth1 = new THREE.Mesh(
+            new THREE.BoxGeometry(radius * 2.8, 0.45, radius * 2.8),
+            MAT.darkStone
+          );
+          plinth1.position.y = 0.225;
+          plinth1.castShadow = true;
+          plinth1.receiveShadow = true;
+          group.add(plinth1);
+
+          const plinth2 = new THREE.Mesh(
+            new THREE.BoxGeometry(radius * 2.2, 0.4, radius * 2.2),
+            MAT.sandstone
+          );
+          plinth2.position.y = 0.65;
+          plinth2.castShadow = true;
+          plinth2.receiveShadow = true;
+          group.add(plinth2);
+
+          // 2. Lathe-turned fluted column shaft with ornamental rings
+          const shaftH = height - 1.65;
+          const pts = [
+            new THREE.Vector2(radius * 1.0, 0),
+            new THREE.Vector2(radius * 0.85, shaftH * 0.12),
+            new THREE.Vector2(radius * 0.92, shaftH * 0.25),
+            new THREE.Vector2(radius * 0.78, shaftH * 0.5),
+            new THREE.Vector2(radius * 0.9, shaftH * 0.75),
+            new THREE.Vector2(radius * 0.72, shaftH * 0.9),
+            new THREE.Vector2(radius * 1.05, shaftH),
+          ];
+          const shaft = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), MAT.sandstone);
+          shaft.position.y = 0.85;
+          shaft.castShadow = true;
+          shaft.receiveShadow = true;
+          group.add(shaft);
+
+          // 3. Carved golden lotus ring collar
+          const collar = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 1.08, radius * 0.95, 0.24, 10),
+            MAT.gold
+          );
+          collar.position.y = 0.85 + shaftH * 0.86;
+          group.add(collar);
+
+          // 4. Ornate Capital Bracket
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(radius * 2.5, 0.55, radius * 2.5),
+            MAT.sandstone
+          );
+          cap.position.y = height - 0.5;
+          cap.castShadow = true;
+          cap.receiveShadow = true;
+          group.add(cap);
+
+          const abacus = new THREE.Mesh(
+            new THREE.BoxGeometry(radius * 2.9, 0.26, radius * 2.9),
+            MAT.mossStone
+          );
+          abacus.position.y = height - 0.13;
+          group.add(abacus);
+
+          scene.add(group);
+
+          if (addCollider) {
+            colliders.push({
+              minX: x - radius * 1.2,
+              maxX: x + radius * 1.2,
+              minY: y,
+              maxY: y + height,
+              minZ: z - radius * 1.2,
+              maxZ: z + radius * 1.2,
+              active: true,
+              tag: "pillar",
+            });
+          }
+          return group;
+        }
+
+        // Composite Stepped Indian Temple Shikhara (distant & hero temple towers)
+        function createTempleTower(x, y, z, scale = 1.0) {
+          const g = new THREE.Group();
+          g.position.set(x, y, z);
+          g.scale.setScalar(scale);
+
+          const tiers = [
+            { w: 12, h: 4.0, y: 2.0, mat: MAT.darkStone },
+            { w: 9.6, h: 3.2, y: 5.6, mat: MAT.sandstone },
+            { w: 7.4, h: 2.8, y: 8.6, mat: MAT.mossStone },
+            { w: 5.4, h: 2.4, y: 11.2, mat: MAT.sandstone },
+            { w: 3.6, h: 2.0, y: 13.4, mat: MAT.sandstone },
+          ];
+          tiers.forEach((t) => {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.w), t.mat);
+            box.position.y = t.y;
+            box.castShadow = true;
+            box.receiveShadow = true;
+            g.add(box);
+            // Corner spires (urushringa accents)
+            const cornerOffset = t.w * 0.44;
+            [-1, 1].forEach((sx) => {
+              [-1, 1].forEach((sz) => {
+                const spire = new THREE.Mesh(
+                  new THREE.ConeGeometry(0.45, 1.3, 6),
+                  MAT.ledgeTrim
+                );
+                spire.position.set(sx * cornerOffset, t.y + t.h * 0.5 + 0.5, sz * cornerOffset);
+                g.add(spire);
+              });
+            });
+          });
+
+          // Amalaka ribbed crown & Kalasha golden finial
+          const amalaka = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.45, 8, 12), MAT.gold);
+          amalaka.rotation.x = Math.PI / 2;
+          amalaka.position.y = 14.8;
+          g.add(amalaka);
+
+          const kalasha = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 8), MAT.gold);
+          kalasha.position.y = 16.2;
+          g.add(kalasha);
+
+          scene.add(g);
+          return g;
+        }
+
+        // Composite Low-Poly Banyan / Jungle Tree (bottom-center pivot)
+        function createJungleTree(x, y, z, scale = 1.0, rotY = 0) {
+          const g = new THREE.Group();
+          g.position.set(x, y, z);
+          g.rotation.y = rotY;
+          g.scale.setScalar(scale);
+
+          // Main trunk
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.95, 7.5, 7),
+            MAT.bark
+          );
+          trunk.position.y = 3.75;
+          trunk.castShadow = true;
+          trunk.receiveShadow = true;
+          g.add(trunk);
+
+          // Buttress roots
+          for (let i = 0; i < 4; i++) {
+            const ang = (i * Math.PI) / 2 + 0.3;
+            const root = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.6, 5), MAT.bark);
+            root.position.set(Math.cos(ang) * 0.75, 1.0, Math.sin(ang) * 0.75);
+            root.rotation.z = Math.cos(ang) * 0.38;
+            root.rotation.x = -Math.sin(ang) * 0.38;
+            g.add(root);
+          }
+
+          // Layered multi-cluster canopy
+          const crowns = [
+            { x: 0, y: 8.2, z: 0, r: 3.4 },
+            { x: 2.1, y: 7.2, z: 1.2, r: 2.3 },
+            { x: -2.0, y: 7.4, z: -1.3, r: 2.4 },
+            { x: 0.4, y: 9.5, z: -0.6, r: 2.2 },
+          ];
+          crowns.forEach((c) => {
+            const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(c.r, 0), MAT.foliage);
+            leaf.position.set(c.x, c.y, c.z);
+            leaf.scale.set(1.15, 0.72, 1.15);
+            leaf.castShadow = true;
+            leaf.receiveShadow = true;
+            g.add(leaf);
+          });
+
+          scene.add(g);
+          return g;
+        }
+
+        // Hanging Climbable Vine (bottomY -> topY at (x, z))
+        function createClimbableVine(x, bottomY, topY, z, exitPos) {
+          const group = new THREE.Group();
+          group.position.set(x, 0, z);
+
+          const height = topY - bottomY;
+          const pts = [];
+          const segs = 8;
+          for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            pts.push(
+              new THREE.Vector3(
+                Math.sin(t * Math.PI * 2) * 0.08,
+                bottomY + t * height,
+                Math.cos(t * Math.PI * 1.5) * 0.08
+              )
+            );
+          }
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const ropeMesh = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 16, 0.11, 6, false),
+            MAT.vine
+          );
+          ropeMesh.castShadow = true;
+          group.add(ropeMesh);
+
+          // Decorative emerald leaves along the vine so it reads clearly as climbable
+          for (let i = 1; i < segs; i++) {
+            const p = pts[i];
+            const leaf = new THREE.Mesh(
+              new THREE.ConeGeometry(0.22, 0.52, 4),
+              MAT.foliage
+            );
+            leaf.position.set(p.x + (i % 2 === 0 ? 0.16 : -0.16), p.y, p.z);
+            leaf.rotation.z = i % 2 === 0 ? -0.9 : 0.9;
+            group.add(leaf);
+          }
+
+          // Top anchor ring & overhanging stone gargoyle beam so vine never floats
+          const anchor = new THREE.Mesh(
+            new THREE.TorusGeometry(0.24, 0.07, 6, 10),
+            MAT.gold
+          );
+          anchor.position.set(0, topY, 0);
+          group.add(anchor);
+
+          const beam = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 0.35, 0.45),
+            MAT.mossStone
+          );
+          beam.position.set(x < 0 ? -0.4 : 0.4, topY + 0.18, 0);
+          beam.castShadow = true;
+          group.add(beam);
+
+          scene.add(group);
+          vines.push({
+            x,
+            z,
+            minY: bottomY,
+            maxY: topY,
+            group,
+            exitPos, // Where the player steps off upon reaching the top
+          });
+        }
+
+        // Climbable Ledge Marker (adds handhold trim + registers mantle edge)
+        function registerClimbableLedge(edgeAxis, edgeCoord, minSpan, maxSpan, topY, inwardDir) {
+          // Visual pale-gold handhold bar along the ledge rim
+          const span = maxSpan - minSpan;
+          const centerSpan = (minSpan + maxSpan) * 0.5;
+          const barGeo =
+            edgeAxis === "x"
+              ? new THREE.BoxGeometry(0.22, 0.18, span)
+              : new THREE.BoxGeometry(span, 0.18, 0.22);
+          const bar = new THREE.Mesh(barGeo, MAT.ledgeTrim);
+          if (edgeAxis === "x") {
+            bar.position.set(edgeCoord, topY - 0.08, centerSpan);
+          } else {
+            bar.position.set(centerSpan, topY - 0.08, edgeCoord);
+          }
+          scene.add(bar);
+
+          climbableLedges.push({
+            edgeAxis, // 'x' (face normal along X) or 'z' (face normal along Z)
+            edgeCoord,
+            minSpan,
+            maxSpan,
+            topY,
+            inwardDir, // +1 or -1 into the platform
+          });
+        }
+
+        // Crumbling Floor Slab
+        function createCrumblingFloor(x, y, z, w = 2.8, d = 2.6) {
+          const h = 0.55;
+          const group = new THREE.Group();
+          group.position.set(x, y - h * 0.5, z);
+
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.crumbleStone);
+          slab.castShadow = true;
+          slab.receiveShadow = true;
+          group.add(slab);
+
+          // Crack markings on top so the player recognizes crumbling stones
+          const crackMat = new THREE.MeshBasicMaterial({ color: 0x2b170e });
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.03, 0.08), crackMat);
+          c1.position.y = h * 0.5 + 0.01;
+          c1.rotation.y = 0.35;
+          group.add(c1);
+
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, d * 0.78), crackMat);
+          c2.position.y = h * 0.5 + 0.01;
+          c2.rotation.y = -0.25;
+          group.add(c2);
+
+          scene.add(group);
+
+          const col = {
+            minX: x - w / 2,
+            maxX: x + w / 2,
+            minY: y - h,
+            maxY: y,
+            minZ: z - d / 2,
+            maxZ: z + d / 2,
+            active: true,
+            tag: "crumble",
+          };
+          colliders.push(col);
+
+          crumblingFloors.push({
+            basePos: new THREE.Vector3(x, y - h * 0.5, z),
+            group,
+            collider: col,
+            state: "IDLE", // IDLE | SHAKING | FALLEN
+            timer: 0,
+            fallVel: 0,
+          });
+        }
+
+        // Timed Spike Trap
+        function createSpikeTrap(x, y, z, phaseOffset = 0, w = 2.6, d = 2.6) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+
+          // Recessed grate plate
+          const plate = new THREE.Mesh(
+            new THREE.BoxGeometry(w, 0.08, d),
+            MAT.darkStone
+          );
+          plate.position.y = 0.03;
+          plate.receiveShadow = true;
+          group.add(plate);
+
+          const warnRing = new THREE.Mesh(
+            new THREE.BoxGeometry(w - 0.25, 0.09, d - 0.25),
+            new THREE.MeshStandardMaterial({
+              color: 0x5c2b1c,
+              emissive: 0x000000,
+              roughness: 0.7,
+            })
+          );
+          warnRing.position.y = 0.035;
+          group.add(warnRing);
+
+          // 9 metallic bronze spikes
+          const spikesGroup = new THREE.Group();
+          const spikeGeo = new THREE.ConeGeometry(0.14, 1.15, 5);
+          for (let ix = -1; ix <= 1; ix++) {
+            for (let iz = -1; iz <= 1; iz++) {
+              const s = new THREE.Mesh(spikeGeo, MAT.iron);
+              s.position.set(ix * (w * 0.28), -0.45, iz * (d * 0.28));
+              s.castShadow = true;
+              spikesGroup.add(s);
+            }
+          }
+          group.add(spikesGroup);
+          scene.add(group);
+
+          spikeTraps.push({
+            x,
+            y,
+            z,
+            halfW: w * 0.45,
+            halfD: d * 0.45,
+            phaseOffset,
+            spikesGroup,
+            warnMat: warnRing.material,
+            active: false,
+          });
+        }
+
+        // Checkpoint Brazier
+        function createCheckpointBrazier(x, y, z, label, isDefault = false) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.85, 8), MAT.darkStone);
+          ped.position.y = 0.425;
+          ped.castShadow = true;
+          group.add(ped);
+
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.35, 0.35, 8), MAT.brass);
+          bowl.position.y = 0.95;
+          group.add(bowl);
+
+          const flameMat = new THREE.MeshBasicMaterial({
+            color: isDefault ? 0xffb347 : 0x554433,
+          });
+          const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), flameMat);
+          flame.position.y = 1.35;
+          flame.scale.set(0.8, 1.4, 0.8);
+          group.add(flame);
+
+          const light = new THREE.PointLight(0xff9436, isDefault ? 1.8 : 0.0, 12, 1.6);
+          light.position.y = 1.6;
+          group.add(light);
+
+          scene.add(group);
+
+          const cp = {
+            pos: new THREE.Vector3(x, y, z + 1.6),
+            triggerPos: new THREE.Vector3(x, y, z),
+            label,
+            lit: isDefault,
+            flame,
+            flameMat,
+            light,
+          };
+          checkpoints.push(cp);
+          torches.push(cp);
+          return cp;
+        }
+
+        // God Ray Shaft
+        function createGodRay(x, y, z, radiusTop, radiusBot, height, tiltX = -0.24, tiltZ = 0.28) {
+          const rayMat = new THREE.MeshBasicMaterial({
+            map: createGodRayTexture(),
+            transparent: true,
+            opacity: 0.34,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(radiusTop, radiusBot, height, 12, 1, true),
+            rayMat
+          );
+          mesh.position.set(x, y, z);
+          mesh.rotation.set(tiltX, 0, tiltZ);
+          scene.add(mesh);
+          godRays.push({ mesh, mat: rayMat, baseOpacity: 0.34, phase: Math.random() * 6.28 });
+        }
+
+        // --------------------------------------------------------------------
+        // Build World Layout
+        // --------------------------------------------------------------------
+
+        // Base jungle ravine floor at y = -2.0 (extended far into the mist)
+        const ravineFloor = new THREE.Mesh(
+          new THREE.PlaneGeometry(340, 340),
+          MAT.jungleFloor
+        );
+        ravineFloor.rotation.x = -Math.PI / 2;
+        ravineFloor.position.y = -2.0;
+        ravineFloor.receiveShadow = true;
+        scene.add(ravineFloor);
+
+        // Ravine spike pit hazard bed beneath East Crumbling Bridge
+        for (let sx = 23; sx <= 29; sx += 2.6) {
+          for (let sz = -11; sz <= -3; sz += 2.6) {
+            const pitSpike = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.1, 5), MAT.iron);
+            pitSpike.position.set(sx, -1.45, sz);
+            scene.add(pitSpike);
+          }
+        }
+
+        // 1. South Starting Courtyard & Grand Avenue
+        createTerrace(-10, 10, 14, 34, 0, MAT.floorStone);
+        createTerrace(-14, 14, -14, 14, 0, MAT.floorStone);
+
+        // Decorative sunken sunset reflection pools in the Central Plaza
+        [-10.5, 10.5].forEach((px) => {
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 16), MAT.water);
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.set(px, 0.03, 2);
+          scene.add(pool);
+        });
+
+        // Giant Carved Pillars along the Grand Avenue
+        [10, 2, -6, -12].forEach((pz) => {
+          createCarvedPillar(-7.2, 0, pz, 7.0, 0.65);
+          createCarvedPillar(7.2, 0, pz, 7.0, 0.65);
+        });
+        // Broken ruin lintels connecting front pillars
+        registerBox(-7.2, 7.45, 6, 1.8, 0.9, 9.8, MAT.mossStone);
+        registerBox(7.2, 7.45, -9, 1.8, 0.9, 7.8, MAT.mossStone);
+
+        // 2. North Sanctum Staircase, Sealed Archway & Inner Chamber
+        for (let i = 0; i < 8; i++) {
+          const stepY = (i + 1) * 0.25;
+          const stepZ = -14.5 - i * 0.85;
+          createTerrace(-9, 9, stepZ - 0.85, stepZ, stepY, MAT.sandstone);
+        }
+        // Upper Sanctum Terrace & Inner Chamber Floor
+        createTerrace(-13, 13, -39, -20.5, 2.0, MAT.floorStone);
+
+        // Temple Chamber Outer Walls (leaving center doorway x in [-2.6, 2.6] open when unlocked)
+        registerBox(-8.0, 5.8, -24.5, 10.6, 7.6, 1.6, MAT.sandstone);
+        registerBox(8.0, 5.8, -24.5, 10.6, 7.6, 1.6, MAT.sandstone);
+        registerBox(0, 8.2, -24.5, 6.2, 2.8, 1.9, MAT.sandstone); // Lintel
+        registerBox(-12.2, 5.8, -32.0, 1.6, 7.6, 14.0, MAT.mossStone);
+        registerBox(12.2, 5.8, -32.0, 1.6, 7.6, 14.0, MAT.mossStone);
+        registerBox(0, 5.8, -38.5, 26.0, 7.6, 1.6, MAT.sandstone);
+        // Inner Sanctum Shikhara Roof Tower rising high above the chamber
+        createTempleTower(0, 9.4, -31.5, 1.15);
+
+        // Sealed Sanctum Double Doors (slide apart when all 3 relics are collected!)
+        const doorLeftCol = registerBox(-1.35, 4.4, -24.5, 2.65, 4.8, 0.9, MAT.darkStone, {
+          tag: "sanctum_door",
+        });
+        const doorRightCol = registerBox(1.35, 4.4, -24.5, 2.65, 4.8, 0.9, MAT.darkStone, {
+          tag: "sanctum_door",
+        });
+        // Ornate brass trim on doors
+        const doorEmblemL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 1.02), MAT.gold);
+        doorLeftCol.mesh.add(doorEmblemL);
+        const doorEmblemR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 1.02), MAT.gold);
+        doorRightCol.mesh.add(doorEmblemR);
+
+        // 3 Relic Socket Medallions on the Sanctum Lintel
+        const doorSockets = [-1.8, 0, 1.8].map((sx) => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.25, 12), MAT.brass);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(sx, 7.8, -23.5);
+          scene.add(ring);
+
+          const gemMat = new THREE.MeshStandardMaterial({
+            color: 0x3b2a20,
+            emissive: 0x000000,
+            roughness: 0.3,
+          });
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), gemMat);
+          gem.position.set(sx, 7.8, -23.38);
+          scene.add(gem);
+          return gemMat;
+        });
+
+        // 3. West Wing: Rotating Guardian Statues Courtyard
+        createTerrace(-18, -14, -3, 5, 0, MAT.sandstone); // West Bridge
+        createTerrace(-41, -18, -11, 13, 0, MAT.floorStone); // Courtyard
+        createCarvedPillar(-39, 0, -9, 6.2, 0.55);
+        createCarvedPillar(-39, 0, 11, 6.2, 0.55);
+        createCarvedPillar(-20, 0, -9, 6.2, 0.55);
+        createCarvedPillar(-20, 0, 11, 6.2, 0.55);
+
+        // 4. East Wing: Climbing Tower, Crumbling Bridge & Light-Beam Mirror Sanctuary
+        createTerrace(14, 22, -3, 5, 0, MAT.sandstone); // East Causeway
+        // Tier 1 Watchtower Platform (topY = 4.5)
+        createTerrace(22, 30, -2, 8, 4.5, MAT.sandstone);
+        // Step-up Ledge Blocks on the West face (x = 22) for ledge climbing
+        createTerrace(20.4, 22.0, 4.8, 7.6, 2.2, MAT.mossStone);
+        registerClimbableLedge("x", 20.4, 4.8, 7.6, 2.2, 1);
+        registerClimbableLedge("x", 22.0, 4.8, 7.6, 4.5, 1);
+        // Plus Hanging Jungle Vine 1 right next to the watchtower!
+        createClimbableVine(21.4, 0.2, 4.9, 1.5, new THREE.Vector3(23.5, 4.5, 1.5));
+
+        // Crumbling Floor Bridge spanning z = -3 to -11 at y = 4.5
+        createCrumblingFloor(26, 4.5, -3.7);
+        createCrumblingFloor(26, 4.5, -6.7);
+        createCrumblingFloor(26, 4.5, -9.7);
+
+        // Mirror Sanctuary Terrace (topY = 4.5)
+        createTerrace(20, 42, -28, -11.5, 4.5, MAT.floorStone);
+        // Decorative Sanctuary Columns framing the Mirror Courtyard
+        createCarvedPillar(21.5, 4.5, -26.5, 6.0, 0.55);
+        createCarvedPillar(40.5, 4.5, -26.5, 6.0, 0.55);
+        createCarvedPillar(40.5, 4.5, -13.0, 6.0, 0.55);
+        // Quick return Vine 2 on the south-west edge of Mirror Sanctuary
+        createClimbableVine(19.4, 0.2, 4.9, -14.5, new THREE.Vector3(21.5, 4.5, -14.5));
+        // Lower return path connecting bottom of Vine 2 back to East Causeway
+        createTerrace(17, 21, -16, -3, 0, MAT.mossStone);
+
+        // 5. North-West Wing: Sunken Spike Crypt & Vine Balcony
+        createTerrace(-21, -14, -14, -10, 0, MAT.sandstone); // Crypt Entrance
+        createTerrace(-30, -21, -22, -13, 0, MAT.floorStone); // Spike Gauntlet Bridge
+        // 3 Timed Spike Traps along the gauntlet
+        createSpikeTrap(-22.5, 0, -17.5, 0.0, 2.8, 4.2);
+        createSpikeTrap(-25.8, 0, -17.5, 1.57, 2.8, 4.2);
+        createSpikeTrap(-28.8, 0, -17.5, 0.0, 2.6, 4.2);
+
+        // High Vine Balcony (topY = 5.0)
+        createTerrace(-39, -30, -32, -16, 5.0, MAT.sandstone);
+        // Intermediate Climbable Ledge + Hanging Vine 3
+        createTerrace(-30.0, -28.6, -18.8, -16.2, 2.4, MAT.mossStone);
+        registerClimbableLedge("x", -28.6, -18.8, -16.2, 2.4, -1);
+        registerClimbableLedge("x", -30.0, -18.8, -16.2, 5.0, -1);
+        createClimbableVine(-29.3, 0.2, 5.4, -20.6, new THREE.Vector3(-31.8, 5.0, -20.6));
+
+        // 6. Checkpoints (5 total across the complex)
+        createCheckpointBrazier(0, 0, 27.5, "Entrance Gate", true);
+        createCheckpointBrazier(-16.5, 0, 3.8, "West Statue Bridge", false);
+        createCheckpointBrazier(16.5, 0, 3.8, "East Watchtower Base", false);
+        createCheckpointBrazier(22.0, 4.5, -13.0, "Mirror Sanctuary", false);
+        createCheckpointBrazier(-17.5, 0, -11.5, "Spike Crypt Gate", false);
+
+        // 7. Grapple Anchor Points (Uncharted-style golden rings on stone beams)
+        function createGrapplePoint(x, y, z) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.55, 0.8), MAT.mossStone);
+          beam.position.y = 0.8;
+          beam.castShadow = true;
+          group.add(beam);
+
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 16), MAT.gold);
+          ring.position.y = 0.1;
+          group.add(ring);
+
+          const beacon = new THREE.PointLight(0xffcf66, 0.9, 8);
+          beacon.position.y = -0.2;
+          group.add(beacon);
+
+          scene.add(group);
+          grapplePoints.push({
+            pos: new THREE.Vector3(x, y + 0.1, z),
+            ring,
+          });
+        }
+
+        // 4 Dramatic Grapple Chasm Swings
+        createGrapplePoint(26, 9.6, -6.5);     // Swing across East Crumbling Bridge chasm
+        createGrapplePoint(16.5, 10.6, -18.5); // Swing to Secret Waterfall Treasure Alcove
+        createGrapplePoint(-20.5, 9.2, 1.0);   // Swing into West Guardian Courtyard
+        createGrapplePoint(-25.5, 9.8, -17.5); // Swing over Spike Trap Gauntlet
+
+        // Secret Waterfall Treasure Alcove (reachable via Grapple #2)
+        createTerrace(14, 19.5, -28, -21.5, 5.2, MAT.mossStone);
+
+        // 8. Twin Towering Colossal Stone Guardians flanking the North Stairs
+        function createColossalGuardian(x, y, z, rotY) {
+          const g = new THREE.Group();
+          g.position.set(x, y, z);
+          g.rotation.y = rotY;
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 3.4), MAT.darkStone);
+          base.position.y = 0.7;
+          base.castShadow = true;
+          g.add(base);
+
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.8, 1.8), MAT.sandstone);
+          torso.position.y = 3.3;
+          torso.castShadow = true;
+          g.add(torso);
+
+          const shoulders = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.9, 1.9), MAT.mossStone);
+          shoulders.position.y = 4.9;
+          shoulders.castShadow = true;
+          g.add(shoulders);
+
+          const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 1.5), MAT.sandstone);
+          head.position.y = 6.1;
+          head.castShadow = true;
+          g.add(head);
+
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.7, 6), MAT.gold);
+          crown.position.y = 7.7;
+          g.add(crown);
+
+          scene.add(g);
+          colliders.push({
+            minX: x - 1.7,
+            maxX: x + 1.7,
+            minY: y,
+            maxY: y + 8.5,
+            minZ: z - 1.7,
+            maxZ: z + 1.7,
+            active: true,
+            tag: "colossus",
+          });
+        }
+        createColossalGuardian(-10.8, 0, -16.5, 0.35);
+        createColossalGuardian(10.8, 0, -16.5, -0.35);
+
+        // 9. Cascading Jungle Waterfall & Splash Pool
+        function createWaterfallTexture() {
+          const c = document.createElement("canvas");
+          c.width = 128;
+          c.height = 256;
+          const ctx = c.getContext("2d");
+          const grad = ctx.createLinearGradient(0, 0, 128, 0);
+          grad.addColorStop(0, "rgba(180,225,235,0.25)");
+          grad.addColorStop(0.5, "rgba(235,250,255,0.72)");
+          grad.addColorStop(1, "rgba(180,225,235,0.25)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 128, 256);
+          for (let i = 0; i < 65; i++) {
+            ctx.fillStyle = "rgba(255,255,255,0.38)";
+            ctx.fillRect(Math.random() * 116, Math.random() * 256, 3 + Math.random() * 6, 20 + Math.random() * 35);
+          }
+          const t = new THREE.CanvasTexture(c);
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.encoding = THREE.sRGBEncoding;
+          return t;
+        }
+        const waterfallTex = createWaterfallTexture();
+        const waterfallCliff = new THREE.Mesh(new THREE.BoxGeometry(8, 24, 5), MAT.darkStone);
+        waterfallCliff.position.set(16.8, 10, -33.5);
+        scene.add(waterfallCliff);
+
+        const waterfallSheet = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.4, 21.5),
+          new THREE.MeshBasicMaterial({
+            map: waterfallTex,
+            transparent: true,
+            opacity: 0.82,
+            side: THREE.DoubleSide,
+          })
+        );
+        waterfallSheet.position.set(16.8, 8.8, -30.9);
+        scene.add(waterfallSheet);
+
+        const splashPool = new THREE.Mesh(new THREE.CircleGeometry(4.8, 16), MAT.water);
+        splashPool.rotation.x = -Math.PI / 2;
+        splashPool.position.set(16.8, -1.94, -29.5);
+        scene.add(splashPool);
+
+        // 10. 8 Hidden Hoysala Gold Treasures (Uncharted-style glinting collectibles)
+        function createTreasure(x, y, z) {
+          const group = new THREE.Group();
+          group.position.set(x, y + 0.55, z);
+          const coin = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), MAT.gold);
+          coin.scale.set(1, 1.35, 0.45);
+          group.add(coin);
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.42, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffe484, side: THREE.DoubleSide })
+          );
+          group.add(halo);
+          scene.add(group);
+          treasures.push({ pos: new THREE.Vector3(x, y + 0.55, z), group, collected: false });
+        }
+
+        createTreasure(0, 0, 14.5);         // 1. Grand Avenue entrance fountain rim
+        createTreasure(-10.5, 0, 2.0);      // 2. West sunken reflection pool edge
+        createTreasure(10.5, 0, 2.0);       // 3. East sunken reflection pool edge
+        createTreasure(-38.5, 0, -9.5);     // 4. Behind NW pillar in Guardian Shrine
+        createTreasure(26.0, 4.5, 5.5);     // 5. Top of East Climbing Watchtower
+        createTreasure(16.8, 5.2, -25.0);   // 6. Secret Waterfall Treasure Alcove (via Grapple!)
+        createTreasure(39.5, 4.5, -26.0);   // 7. Far NE corner of Mirror Sanctuary
+        createTreasure(-36.5, 5.0, -30.0);  // 8. Far NW edge of High Crypt Balcony
+
+        // 11. Distant Lost City Ruins, Western Ghats Mountain Ring & Canopy
+        createTempleTower(-48, -2, -48, 1.3);
+        createTempleTower(48, -2, -46, 1.15);
+        createTempleTower(52, -2, 22, 0.95);
+        createTempleTower(-48, -2, 32, 1.05);
+
+        const mountainMat = new THREE.MeshStandardMaterial({
+          color: 0x47282b,
+          roughness: 0.95,
+          metalness: 0.0,
+        });
+        for (let i = 0; i < 18; i++) {
+          const ang = (i / 18) * Math.PI * 2;
+          const dist = 108 + (i % 3) * 14;
+          const h = 34 + (i % 4) * 14;
+          const r = 22 + (i % 3) * 8;
+          const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mountainMat);
+          peak.position.set(Math.cos(ang) * dist, h * 0.42 - 4, Math.sin(ang) * dist);
+          peak.rotation.y = i * 0.7;
+          scene.add(peak);
+        }
+
+        // Perimeter cliffs & dense jungle trees enclosing the valley naturally
+        const treeRingCoords = [
+          [-18, 36], [18, 36], [-28, 28], [28, 28], [-44, 18], [44, 18],
+          [-46, -2], [46, -2], [-44, -26], [46, -28], [-34, -42], [32, -42],
+          [-16, -44], [16, -44], [0, 44], [-10, 42], [10, 42],
+          [-54, 10], [54, 8], [-52, -16], [52, -16],
+        ];
+        treeRingCoords.forEach(([tx, tz], idx) => {
+          createJungleTree(tx, -2, tz, 1.0 + (idx % 3) * 0.28, idx * 1.1);
+        });
+
+        // Instanced Jungle Ferns & Boulders scattered across the valley floor
+        const fernCount = 90;
+        const fernGeo = new THREE.ConeGeometry(0.85, 1.4, 5);
+        const fernMesh = new THREE.InstancedMesh(fernGeo, MAT.foliage, fernCount);
+        const dummy = new THREE.Object3D();
+        const tintColor = new THREE.Color();
+        for (let i = 0; i < fernCount; i++) {
+          const ang = i * 2.39996;
+          const dist = 22 + (i % 12) * 3.8;
+          dummy.position.set(Math.cos(ang) * dist, -1.5, Math.sin(ang) * dist);
+          dummy.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * 6.28, 0);
+          const sc = 0.7 + Math.random() * 0.9;
+          dummy.scale.set(sc * 1.4, sc * 0.85, sc * 1.4);
+          dummy.updateMatrix();
+          fernMesh.setMatrixAt(i, dummy.matrix);
+          tintColor.setHSL(0.28 + Math.random() * 0.06, 0.3, 0.72 + Math.random() * 0.28);
+          fernMesh.setColorAt(i, tintColor);
+        }
+        fernMesh.instanceMatrix.needsUpdate = true;
+        if (fernMesh.instanceColor) fernMesh.instanceColor.needsUpdate = true;
+        fernMesh.frustumCulled = false;
+        scene.add(fernMesh);
+
+        // Volumetric Sunset God Rays streaming through the canopy
+        createGodRay(0, 11, 2, 2.2, 5.2, 26, -0.22, 0.32);
+        createGodRay(-28, 11, 1, 2.0, 4.8, 25, -0.22, 0.32);
+        createGodRay(28, 14, -18, 2.2, 5.0, 26, -0.22, 0.32);
+        createGodRay(0, 13, -31, 2.4, 4.8, 25, -0.15, 0.2);
+
+        // Particle Systems: Fireflies & Sunlit Dust Motes
+        const fireflyCount = 140;
+        const fireflyPositions = new Float32Array(fireflyCount * 3);
+        const fireflySeeds = new Float32Array(fireflyCount);
+        for (let i = 0; i < fireflyCount; i++) {
+          fireflyPositions[i * 3] = (Math.random() - 0.5) * 86;
+          fireflyPositions[i * 3 + 1] = 0.5 + Math.random() * 7.5;
+          fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * 82;
+          fireflySeeds[i] = Math.random() * 6.28;
+        }
+        const fireflyGeo = new THREE.BufferGeometry();
+        fireflyGeo.setAttribute("position", new THREE.BufferAttribute(fireflyPositions, 3));
+        const fireflyMat = new THREE.PointsMaterial({
+          map: createGlowSpriteTexture("rgba(255,245,170,1)", "rgba(180,235,90,0.4)"),
+          size: 0.42,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+        scene.add(fireflies);
+
+        const dustCount = 180;
+        const dustPositions = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+          dustPositions[i * 3] = (Math.random() - 0.5) * 78;
+          dustPositions[i * 3 + 1] = 0.3 + Math.random() * 9.5;
+          dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 76;
+        }
+        const dustGeo = new THREE.BufferGeometry();
+        dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+        const dustMat = new THREE.PointsMaterial({
+          map: createGlowSpriteTexture("rgba(255,220,160,0.8)", "rgba(255,170,90,0.18)"),
+          size: 0.22,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const dustParticles = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustParticles);
+
+        // ====================================================================
+        // SECTION 3: PLAYER CHARACTER, PHYSICS, CLIMBING & ANIMATIONS
+        // ====================================================================
+
+        function buildExplorerRig(tunicColor, scarfColor, hatColor) {
+          const root = new THREE.Group();
+
+          const matSkin = new THREE.MeshStandardMaterial({ color: 0xc98a63, roughness: 0.72 });
+          const matTunic = new THREE.MeshStandardMaterial({ color: tunicColor, roughness: 0.8 });
+          const matPants = new THREE.MeshStandardMaterial({ color: 0x3b3026, roughness: 0.85 });
+          const matLeather = new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.7 });
+          const matScarf = new THREE.MeshStandardMaterial({ color: scarfColor, roughness: 0.75 });
+          const matHat = new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.82 });
+
+          // Hip / Body Pivot
+          const bodyPivot = new THREE.Group();
+          bodyPivot.position.y = 0.92;
+          root.add(bodyPivot);
+
+          // Torso
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.26), matTunic);
+          torso.position.y = 0.28;
+          torso.castShadow = true;
+          bodyPivot.add(torso);
+
+          // Explorer Backpack / Satchel
+          const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.16), matLeather);
+          pack.position.set(0, 0.28, -0.19);
+          pack.castShadow = true;
+          bodyPivot.add(pack);
+
+          // Scarf Collar
+          const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.12, 8), matScarf);
+          scarf.position.y = 0.58;
+          bodyPivot.add(scarf);
+
+          // Head & Explorer Hat
+          const headGroup = new THREE.Group();
+          headGroup.position.y = 0.64;
+          bodyPivot.add(headGroup);
+
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), matSkin);
+          head.position.y = 0.14;
+          head.castShadow = true;
+          headGroup.add(head);
+
+          const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.04, 12), matHat);
+          hatBrim.position.y = 0.25;
+          hatBrim.castShadow = true;
+          headGroup.add(hatBrim);
+
+          const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.16, 10), matHat);
+          hatCrown.position.y = 0.33;
+          headGroup.add(hatCrown);
+
+          // Articulated Arms
+          function makeArm(side) {
+            const pivot = new THREE.Group();
+            pivot.position.set(side * 0.32, 0.5, 0);
+            const upper = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.14), matTunic);
+            upper.position.y = -0.2;
+            upper.castShadow = true;
+            pivot.add(upper);
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), matSkin);
+            hand.position.y = -0.46;
+            pivot.add(hand);
+            bodyPivot.add(pivot);
+            return pivot;
+          }
+          const leftArm = makeArm(-1);
+          const rightArm = makeArm(1);
+
+          // Articulated Legs
+          function makeLeg(side) {
+            const pivot = new THREE.Group();
+            pivot.position.set(side * 0.14, 0.92, 0);
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.65, 0.17), matPants);
+            leg.position.y = -0.32;
+            leg.castShadow = true;
+            pivot.add(leg);
+            const boot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.24), matLeather);
+            boot.position.set(0, -0.78, 0.03);
+            boot.castShadow = true;
+            pivot.add(boot);
+            root.add(pivot);
+            return pivot;
+          }
+          const leftLeg = makeLeg(-1);
+          const rightLeg = makeLeg(1);
+
+          return { root, bodyPivot, headGroup, leftArm, rightArm, leftLeg, rightLeg };
+        }
+
+        const playerRig = buildExplorerRig(0xd99b52, 0xc7432b, 0x73492c);
+        scene.add(playerRig.root);
+
+        // Grapple Rope Visual Mesh
+        const grappleRopeMat = new THREE.MeshStandardMaterial({
+          color: 0xd4a359,
+          roughness: 0.7,
+          metalness: 0.1,
+        });
+        const grappleRopeMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 1, 6),
+          grappleRopeMat
+        );
+        grappleRopeMesh.visible = false;
+        scene.add(grappleRopeMesh);
+
+        const player = {
+          pos: new THREE.Vector3(0, 0.05, 29),
+          vel: new THREE.Vector3(0, 0, 0),
+          yaw: Math.PI, // Facing North (-Z) toward the temple
+          radius: 0.42,
+          height: 1.72,
+          hp: 100,
+          maxHp: 100,
+          regenDelay: 0,
+          grounded: false,
+          coyoteTimer: 0,
+          jumpBuffer: 0,
+          state: "IDLE", // IDLE | WALK | RUN | JUMP | CLIMBING | LEDGE_GRAB | SWINGING | ROLLING | STRIKE
+          activeVine: null,
+          activeLedge: null,
+          activeGrapple: null,
+          ropeLength: 6.5,
+          rollTimer: 0,
+          rollDir: new THREE.Vector3(0, 0, -1),
+          strikeTimer: 0,
+          strikeCooldown: 0,
+          animTime: 0,
+          footstepTimer: 0,
+          spawnPos: new THREE.Vector3(0, 0.05, 29),
+          deaths: 0,
+          invulnTimer: 0,
+        };
+        playerRig.root.position.copy(player.pos);
+        playerRig.root.rotation.y = player.yaw;
+
+        // Input State (Keyboard + Mobile Virtual Touch)
+        const keys = {};
+        const touchInput = {
+          moveX: 0,
+          moveY: 0,
+          sprint: false,
+          enabled: false,
+        };
+        let jumpPressed = false;
+        let interactPressed = false;
+        let grapplePressed = false;
+        let rollPressed = false;
+        let strikePressed = false;
+
+        window.addEventListener("keydown", (e) => {
+          if (!keys[e.code]) {
+            if (e.code === "Space") jumpPressed = true;
+            if (e.code === "KeyE") interactPressed = true;
+            if (e.code === "KeyF") grapplePressed = true;
+            if (e.code === "KeyC") rollPressed = true;
+            if (e.code === "KeyQ") strikePressed = true;
+            if (e.code === "KeyH" && gameState === "PLAYING") toggleHintDrawer();
+          }
+          keys[e.code] = true;
+        });
+        window.addEventListener("keyup", (e) => {
+          keys[e.code] = false;
+        });
+        window.addEventListener("contextmenu", (e) => {
+          if (gameState === "PLAYING") e.preventDefault();
+        });
+
+        // Reusable Math Temporaries (Zero GC in Loop)
+        const _moveDir = new THREE.Vector3();
+        const _camForward = new THREE.Vector3();
+        const _camRight = new THREE.Vector3();
+        const _tmpVec = new THREE.Vector3();
+        const _ropeHand = new THREE.Vector3();
+
+        function updateHealthUI() {
+          const pct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+          healthTextEl.textContent = `${Math.ceil(player.hp)} HP`;
+          healthFillEl.style.width = `${pct}%`;
+        }
+
+        function damagePlayer(amount, reasonText) {
+          if (player.invulnTimer > 0 || player.state === "ROLLING") return;
+          player.hp -= amount;
+          player.regenDelay = 4.5;
+          player.invulnTimer = 0.85;
+          camState.shake = Math.max(camState.shake, 0.32);
+          triggerDamageFlash();
+          playSound("hurt");
+          updateHealthUI();
+          if (player.hp <= 0) {
+            respawnPlayer(reasonText || "Fallen in Battle — Respawned");
+          }
+        }
+
+        function respawnPlayer(reasonText) {
+          player.deaths++;
+          player.hp = player.maxHp;
+          player.pos.copy(player.spawnPos);
+          player.vel.set(0, 0, 0);
+          player.state = "IDLE";
+          player.activeVine = null;
+          player.activeLedge = null;
+          player.activeGrapple = null;
+          grappleRopeMesh.visible = false;
+          player.invulnTimer = 1.6;
+          camState.shake = 0.35;
+          triggerDamageFlash();
+          updateHealthUI();
+          showStatusBanner(reasonText || "Respawned at Checkpoint");
+          playSound("hurt");
+        }
+
+        function resolvePlayerHorizontalCollisions(nextX, nextZ, py, radiusOverride) {
+          const r = radiusOverride || player.radius;
+          const minPlayerY = py + 0.34; // Step tolerance allows climbing temple stairs smoothly!
+          const maxPlayerY = py + player.height;
+          let rx = nextX;
+          let rz = nextZ;
+
+          for (let i = 0; i < colliders.length; i++) {
+            const c = colliders[i];
+            if (!c.active) continue;
+            if (maxPlayerY <= c.minY || minPlayerY >= c.maxY) continue;
+
+            // Closest point on AABB XZ to player center
+            const cx = Math.max(c.minX, Math.min(rx, c.maxX));
+            const cz = Math.max(c.minZ, Math.min(rz, c.maxZ));
+            const dx = rx - cx;
+            const dz = rz - cz;
+            const distSq = dx * dx + dz * dz;
+
+            if (distSq < r * r) {
+              const dist = Math.sqrt(distSq);
+              if (dist > 0.0001) {
+                const push = r - dist;
+                rx += (dx / dist) * push;
+                rz += (dz / dist) * push;
+              } else {
+                // Inside AABB: push out along shallowest axis
+                const penLeft = Math.abs(rx - c.minX);
+                const penRight = Math.abs(c.maxX - rx);
+                const penFront = Math.abs(rz - c.minZ);
+                const penBack = Math.abs(c.maxZ - rz);
+                const minPen = Math.min(penLeft, penRight, penFront, penBack);
+                if (minPen === penLeft) rx = c.minX - r;
+                else if (minPen === penRight) rx = c.maxX + r;
+                else if (minPen === penFront) rz = c.minZ - r;
+                else rz = c.maxZ + r;
+              }
+            }
+          }
+          return { x: rx, z: rz };
+        }
+
+        function findBestGrapplePoint() {
+          let best = null;
+          let bestScore = Infinity;
+          _camForward.set(-Math.sin(camState.yaw), 0, -Math.cos(camState.yaw));
+          for (const gp of grapplePoints) {
+            const dx = gp.pos.x - player.pos.x;
+            const dy = gp.pos.y - player.pos.y;
+            const dz = gp.pos.z - player.pos.z;
+            const dist = Math.hypot(dx, dy, dz);
+            if (dist > 15.5 || dy < 1.2) continue;
+            const horiz = Math.hypot(dx, dz) || 1;
+            const dot = (dx / horiz) * _camForward.x + (dz / horiz) * _camForward.z;
+            if (dot < 0.05 && dist > 6.0) continue;
+            const score = dist - dot * 4.0;
+            if (score < bestScore) {
+              bestScore = score;
+              best = gp;
+            }
+          }
+          return best;
+        }
+
+        function performPlayerAttack() {
+          if (player.strikeCooldown > 0 || player.state === "SWINGING" || player.state === "CLIMBING") {
+            return;
+          }
+          player.strikeCooldown = 0.42;
+          player.strikeTimer = 0.28;
+          player.state = "STRIKE";
+          playSound("jump");
+
+          // Check nearby enemies for Stealth Takedown or Melee Strike
+          const pForwardX = Math.sin(player.yaw);
+          const pForwardZ = Math.cos(player.yaw);
+
+          for (const en of enemies) {
+            if (en.state === "DOWN") continue;
+            const dx = en.pos.x - player.pos.x;
+            const dz = en.pos.z - player.pos.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 2.65 || Math.abs(en.pos.y - player.pos.y) > 1.5) continue;
+
+            // Facing check
+            const dotForward = (dx / (dist || 1)) * pForwardX + (dz / (dist || 1)) * pForwardZ;
+            if (dotForward < 0.15 && dist > 1.2) continue;
+
+            // Stealth check: enemy is patrolling (unaware) & player is behind/flank
+            const enForwardX = Math.sin(en.yaw);
+            const enForwardZ = Math.cos(en.yaw);
+            const behindDot = (player.pos.x - en.pos.x) * enForwardX + (player.pos.z - en.pos.z) * enForwardZ;
+            if (en.state === "PATROL" && behindDot < 0.2) {
+              en.hp = 0;
+              en.state = "DOWN";
+              en.respawnTimer = 40;
+              camState.shake = 0.22;
+              playSound("takedown");
+              showStatusBanner("Stealth Takedown!");
+              return;
+            }
+
+            // Standard melee hit
+            en.hp -= 50;
+            en.state = "CHASE";
+            en.loseSightTimer = 6.0;
+            en.attackWindup = 0;
+            en.staggerTimer = 0.35;
+            en.pos.x += (dx / (dist || 1)) * 0.7;
+            en.pos.z += (dz / (dist || 1)) * 0.7;
+            camState.shake = 0.18;
+            playSound("takedown");
+            if (en.hp <= 0) {
+              en.state = "DOWN";
+              en.respawnTimer = 40;
+              showStatusBanner(en.isLeader ? "Rival Leader Knocked Out!" : "Mercenary Neutralized!");
+            }
+            return;
+          }
+        }
+
+        function updatePlayer(dt) {
+          if (player.invulnTimer > 0) player.invulnTimer -= dt;
+          if (player.strikeCooldown > 0) player.strikeCooldown -= dt;
+          if (player.strikeTimer > 0) player.strikeTimer -= dt;
+
+          // Passive vitality regeneration out of danger
+          if (player.regenDelay > 0) {
+            player.regenDelay -= dt;
+          } else if (player.hp < player.maxHp) {
+            player.hp = Math.min(player.maxHp, player.hp + 12 * dt);
+            updateHealthUI();
+          }
+
+          // Handle Melee / Stealth Strike input
+          if (strikePressed) {
+            strikePressed = false;
+            performPlayerAttack();
+          }
+
+          // Handle Grapple Hook Activation
+          if (grapplePressed) {
+            grapplePressed = false;
+            if (player.state === "SWINGING") {
+              player.state = "JUMP";
+              player.activeGrapple = null;
+              grappleRopeMesh.visible = false;
+              player.vel.y += 4.5;
+              playSound("jump");
+            } else if (player.state !== "CLIMBING" && player.state !== "LEDGE_GRAB") {
+              const targetGp = findBestGrapplePoint();
+              if (targetGp) {
+                player.state = "SWINGING";
+                player.activeGrapple = targetGp;
+                player.grounded = false;
+                player.ropeLength = THREE.MathUtils.clamp(
+                  player.pos.distanceTo(targetGp.pos),
+                  4.5,
+                  9.5
+                );
+                // Give brisk forward momentum along camera view so swing feels immediately heroic
+                const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+                if (horizSpeed < 6.5) {
+                  player.vel.x = -Math.sin(camState.yaw) * 8.2;
+                  player.vel.z = -Math.cos(camState.yaw) * 8.2;
+                }
+                playSound("grapple");
+              }
+            }
+          }
+
+          // 0. GRAPPLE ROPE-SWINGING STATE
+          if (player.state === "SWINGING" && player.activeGrapple) {
+            const anchor = player.activeGrapple.pos;
+            const inputForward = THREE.MathUtils.clamp(
+              (keys["KeyW"] ? 1 : 0) - (keys["KeyS"] ? 1 : 0) + touchInput.moveY,
+              -1,
+              1
+            );
+            const inputRight = THREE.MathUtils.clamp(
+              (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0) + touchInput.moveX,
+              -1,
+              1
+            );
+
+            _camForward.set(-Math.sin(camState.yaw), 0, -Math.cos(camState.yaw));
+            _camRight.set(Math.cos(camState.yaw), 0, -Math.sin(camState.yaw));
+
+            // Gravity + pump force
+            player.vel.y -= 21.0 * dt;
+            player.vel.addScaledVector(_camForward, inputForward * 15.0 * dt);
+            player.vel.addScaledVector(_camRight, inputRight * 12.0 * dt);
+
+            player.pos.addScaledVector(player.vel, dt);
+
+            // Pendulum rope constraint
+            _tmpVec.subVectors(player.pos, anchor);
+            const curDist = _tmpVec.length();
+            if (curDist > player.ropeLength) {
+              _tmpVec.normalize();
+              player.pos.copy(anchor).addScaledVector(_tmpVec, player.ropeLength);
+              const radialVel = player.vel.dot(_tmpVec);
+              if (radialVel > 0) {
+                player.vel.addScaledVector(_tmpVec, -radialVel);
+              }
+            }
+            // Gently reel in slightly if very long
+            player.ropeLength = Math.max(4.6, player.ropeLength - 0.6 * dt);
+
+            // Face direction of swing velocity
+            if (Math.hypot(player.vel.x, player.vel.z) > 0.5) {
+              player.yaw = Math.atan2(player.vel.x, player.vel.z);
+            }
+
+            // Update 3D Rope visual connecting right hand to anchor ring
+            _ropeHand.set(player.pos.x, player.pos.y + 1.55, player.pos.z);
+            const ropeSpan = _ropeHand.distanceTo(anchor);
+            grappleRopeMesh.visible = true;
+            grappleRopeMesh.position.copy(_ropeHand).add(anchor).multiplyScalar(0.5);
+            grappleRopeMesh.scale.set(1, ropeSpan, 1);
+            grappleRopeMesh.quaternion.setFromUnitVectors(
+              new THREE.Vector3(0, 1, 0),
+              anchor.clone().sub(_ropeHand).normalize()
+            );
+
+            // Release with Space for dramatic chasm leap!
+            if (jumpPressed) {
+              jumpPressed = false;
+              player.state = "JUMP";
+              player.activeGrapple = null;
+              grappleRopeMesh.visible = false;
+              player.vel.x *= 1.18;
+              player.vel.z *= 1.18;
+              player.vel.y = Math.max(player.vel.y + 5.8, 7.6);
+              playSound("jump");
+            }
+            animatePlayerRig(dt, 6);
+            return;
+          } else {
+            grappleRopeMesh.visible = false;
+          }
+
+          // 0B. DODGE ROLL STATE
+          if (player.state === "ROLLING") {
+            player.rollTimer -= dt;
+            const resolved = resolvePlayerHorizontalCollisions(
+              player.pos.x + player.rollDir.x * 12.2 * dt,
+              player.pos.z + player.rollDir.z * 12.2 * dt,
+              player.pos.y
+            );
+            player.pos.x = THREE.MathUtils.clamp(resolved.x, -46, 46);
+            player.pos.z = THREE.MathUtils.clamp(resolved.z, -44, 42);
+            if (player.rollTimer <= 0) {
+              player.state = "IDLE";
+              playerRig.bodyPivot.rotation.x = 0;
+            }
+            animatePlayerRig(dt, 10);
+            return;
+          }
+
+          // 1. VINE CLIMBING STATE
+          if (player.state === "CLIMBING" && player.activeVine) {
+            const v = player.activeVine;
+            const climbSpeed = 4.2;
+            const climbIn = THREE.MathUtils.clamp(
+              (keys["KeyW"] ? 1 : 0) -
+                (keys["KeyS"] ? 1 : 0) +
+                (Math.abs(touchInput.moveY) > 0.25 ? touchInput.moveY : 0),
+              -1,
+              1
+            );
+            player.pos.y += climbIn * climbSpeed * dt;
+            player.pos.x = THREE.MathUtils.lerp(player.pos.x, v.x, 12 * dt);
+            player.pos.z = THREE.MathUtils.lerp(player.pos.z, v.z + 0.35, 12 * dt);
+            player.yaw = Math.PI; // Face vine
+
+            // Dismount at top onto target platform
+            if (player.pos.y >= v.maxY - 0.15 && climbIn > 0) {
+              player.pos.copy(v.exitPos);
+              player.vel.set(0, 1.5, 0);
+              player.state = "IDLE";
+              player.activeVine = null;
+              jumpPressed = false;
+              playSound("step");
+              return;
+            }
+            // Dismount at bottom
+            if (player.pos.y <= v.minY && climbIn < 0) {
+              player.state = "IDLE";
+              player.activeVine = null;
+              return;
+            }
+            // Jump off vine
+            if (jumpPressed) {
+              jumpPressed = false;
+              player.vel.set(
+                Math.sin(camState.yaw) * 4.5,
+                7.2,
+                Math.cos(camState.yaw) * 4.5
+              );
+              player.state = "JUMP";
+              player.activeVine = null;
+              playSound("jump");
+              return;
+            }
+            animatePlayerRig(dt, Math.abs(climbIn));
+            return;
+          }
+
+          // 2. LEDGE GRAB & MANTLE STATE
+          if (player.state === "LEDGE_GRAB" && player.activeLedge) {
+            const l = player.activeLedge;
+            if (keys["KeyW"] || touchInput.moveY > 0.45 || jumpPressed) {
+              jumpPressed = false;
+              // Mantle onto the top of the ledge
+              player.pos.y = l.topY + 0.04;
+              if (l.edgeAxis === "x") player.pos.x = l.edgeCoord + l.inwardDir * 0.75;
+              else player.pos.z = l.edgeCoord + l.inwardDir * 0.75;
+              player.vel.set(0, 0, 0);
+              player.grounded = true;
+              player.state = "IDLE";
+              player.activeLedge = null;
+              playSound("step");
+              return;
+            }
+            if (keys["KeyS"] || touchInput.moveY < -0.55) {
+              player.state = "JUMP";
+              player.activeLedge = null;
+              player.vel.y = -2.0;
+              return;
+            }
+            animatePlayerRig(dt, 0);
+            return;
+          }
+
+          // 3. STANDARD MOVEMENT, GRAVITY & PLATFORM COLLISION
+          const inputForward = THREE.MathUtils.clamp(
+            (keys["KeyW"] ? 1 : 0) - (keys["KeyS"] ? 1 : 0) + touchInput.moveY,
+            -1,
+            1
+          );
+          const inputRight = THREE.MathUtils.clamp(
+            (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0) + touchInput.moveX,
+            -1,
+            1
+          );
+          const stickMag = Math.hypot(touchInput.moveX, touchInput.moveY);
+          const isRunning = Boolean(
+            keys["ShiftLeft"] || keys["ShiftRight"] || touchInput.sprint || stickMag > 0.85
+          );
+
+          // Compute camera-relative ground movement vector
+          _camForward.set(-Math.sin(camState.yaw), 0, -Math.cos(camState.yaw));
+          _camRight.set(Math.cos(camState.yaw), 0, -Math.sin(camState.yaw));
+
+          _moveDir.set(0, 0, 0);
+          _moveDir.addScaledVector(_camForward, inputForward);
+          _moveDir.addScaledVector(_camRight, inputRight);
+
+          const hasMoveInput = _moveDir.lengthSq() > 0.005;
+          if (hasMoveInput) {
+            _moveDir.normalize();
+            const targetYaw = Math.atan2(_moveDir.x, _moveDir.z);
+            let diff = targetYaw - player.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            player.yaw += diff * Math.min(1, 14 * dt);
+          }
+
+          // Trigger Dodge Roll on KeyC
+          if (rollPressed && player.grounded) {
+            rollPressed = false;
+            player.state = "ROLLING";
+            player.rollTimer = 0.4;
+            player.invulnTimer = 0.48;
+            if (hasMoveInput) player.rollDir.copy(_moveDir);
+            else player.rollDir.set(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+            playSound("jump");
+            return;
+          }
+          rollPressed = false;
+
+          const targetSpeed = hasMoveInput ? (isRunning ? 9.2 : 5.5) : 0;
+          const accel = player.grounded ? 18 : 8;
+          player.vel.x = THREE.MathUtils.lerp(
+            player.vel.x,
+            _moveDir.x * targetSpeed,
+            1 - Math.exp(-accel * dt)
+          );
+          player.vel.z = THREE.MathUtils.lerp(
+            player.vel.z,
+            _moveDir.z * targetSpeed,
+            1 - Math.exp(-accel * dt)
+          );
+
+          // Coyote Time & Jump Buffering
+          if (player.grounded) player.coyoteTimer = 0.12;
+          else player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+
+          if (jumpPressed) {
+            player.jumpBuffer = 0.12;
+            jumpPressed = false;
+          } else {
+            player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+          }
+
+          if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+            player.vel.y = 9.4;
+            player.grounded = false;
+            player.coyoteTimer = 0;
+            player.jumpBuffer = 0;
+            playSound("jump");
+          }
+
+          // Gravity
+          player.vel.y -= 23.0 * dt;
+          if (player.vel.y < -26) player.vel.y = -26;
+
+          // Horizontal Move & Resolve
+          const resolved = resolvePlayerHorizontalCollisions(
+            player.pos.x + player.vel.x * dt,
+            player.pos.z + player.vel.z * dt,
+            player.pos.y
+          );
+          player.pos.x = THREE.MathUtils.clamp(resolved.x, -46, 46);
+          player.pos.z = THREE.MathUtils.clamp(resolved.z, -44, 42);
+
+          // Vertical Move & Ground Snap / Step-up
+          const prevY = player.pos.y;
+          player.pos.y += player.vel.y * dt;
+
+          let highestFloor = -2.0; // Ravine floor baseline
+          let stoodOnCrumble = null;
+          const r = player.radius * 0.85;
+
+          for (let i = 0; i < colliders.length; i++) {
+            const c = colliders[i];
+            if (!c.active) continue;
+            if (
+              player.pos.x + r > c.minX &&
+              player.pos.x - r < c.maxX &&
+              player.pos.z + r > c.minZ &&
+              player.pos.z - r < c.maxZ
+            ) {
+              // Floor check (with 0.38m step-up tolerance for stairs)
+              if (prevY >= c.maxY - 0.38 && player.pos.y <= c.maxY + 0.05 && player.vel.y <= 0.1) {
+                if (c.maxY > highestFloor) {
+                  highestFloor = c.maxY;
+                  if (c.tag === "crumble") stoodOnCrumble = c;
+                }
+              }
+              // Ceiling check
+              if (
+                prevY + player.height <= c.minY + 0.15 &&
+                player.pos.y + player.height > c.minY &&
+                player.vel.y > 0
+              ) {
+                player.pos.y = c.minY - player.height;
+                player.vel.y = 0;
+              }
+            }
+          }
+
+          if (player.pos.y <= highestFloor) {
+            if (!player.grounded && player.vel.y < -8) {
+              playSound("land");
+              camState.shake = Math.max(camState.shake, 0.15);
+            }
+            player.pos.y = highestFloor;
+            player.vel.y = 0;
+            player.grounded = true;
+          } else {
+            player.grounded = false;
+          }
+
+          // Trigger crumbling floor if standing on one
+          if (stoodOnCrumble) {
+            for (const cf of crumblingFloors) {
+              if (cf.collider === stoodOnCrumble && cf.state === "IDLE") {
+                cf.state = "SHAKING";
+                cf.timer = 0.85;
+                camState.shake = Math.max(camState.shake, 0.1);
+                playSound("crumble");
+              }
+            }
+          }
+
+          // Check Vine Grabbing (automatically grab when airborne near vine, or pressing W near vine)
+          for (const v of vines) {
+            const distXZ = Math.hypot(player.pos.x - v.x, player.pos.z - v.z);
+            if (
+              distXZ < 1.15 &&
+              player.pos.y >= v.minY - 0.5 &&
+              player.pos.y <= v.maxY - 0.4
+            ) {
+              if (!player.grounded || keys["KeyW"] || touchInput.moveY > 0.45) {
+                player.state = "CLIMBING";
+                player.activeVine = v;
+                player.vel.set(0, 0, 0);
+                player.pos.y = THREE.MathUtils.clamp(player.pos.y, v.minY + 0.2, v.maxY - 0.5);
+                playSound("grab");
+                return;
+              }
+            }
+          }
+
+          // Check Ledge Grabbing (when jumping/falling near top rim of a climbable ledge)
+          if (!player.grounded && player.vel.y < 4.5) {
+            for (const l of climbableLedges) {
+              if (l.topY <= player.pos.y + 0.45) continue;
+              const handY = player.pos.y + 1.38;
+              if (Math.abs(handY - l.topY) < 0.62) {
+                const onEdge =
+                  l.edgeAxis === "x"
+                    ? Math.abs(player.pos.x - l.edgeCoord) < 0.85 &&
+                      player.pos.z >= l.minSpan - 0.3 &&
+                      player.pos.z <= l.maxSpan + 0.3
+                    : Math.abs(player.pos.z - l.edgeCoord) < 0.85 &&
+                      player.pos.x >= l.minSpan - 0.3 &&
+                      player.pos.x <= l.maxSpan + 0.3;
+
+                if (onEdge) {
+                  player.state = "LEDGE_GRAB";
+                  player.activeLedge = l;
+                  player.vel.set(0, 0, 0);
+                  player.pos.y = l.topY - 1.35;
+                  if (l.edgeAxis === "x") {
+                    player.pos.x = l.edgeCoord - l.inwardDir * 0.48;
+                    player.yaw = l.inwardDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+                  } else {
+                    player.pos.z = l.edgeCoord - l.inwardDir * 0.48;
+                    player.yaw = l.inwardDir > 0 ? 0 : Math.PI;
+                  }
+                  playSound("grab");
+                  return;
+                }
+              }
+            }
+          }
+
+          // Check Ravine Fall / Pit Hazard
+          if (player.pos.y <= -1.92) {
+            respawnPlayer("Fell into the Ravine — Respawned");
+            return;
+          }
+
+          // Check Active Spike Traps
+          if (player.invulnTimer <= 0) {
+            for (const st of spikeTraps) {
+              if (!st.active) continue;
+              if (
+                Math.abs(player.pos.x - st.x) < st.halfW &&
+                Math.abs(player.pos.z - st.z) < st.halfD &&
+                Math.abs(player.pos.y - st.y) < 1.1
+              ) {
+                damagePlayer(45, "Impaled by Temple Spikes — Respawned");
+                if (player.hp > 0) {
+                  player.vel.y = 6.5;
+                }
+                return;
+              }
+            }
+          }
+
+          // Determine Animation State
+          const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+          if (player.strikeTimer > 0) {
+            player.state = "STRIKE";
+          } else if (!player.grounded) {
+            player.state = "JUMP";
+          } else if (horizSpeed > 6.8) {
+            player.state = "RUN";
+          } else if (horizSpeed > 0.6) {
+            player.state = "WALK";
+          } else {
+            player.state = "IDLE";
+          }
+
+          // Footstep Audio
+          if (player.grounded && (player.state === "WALK" || player.state === "RUN")) {
+            player.footstepTimer -= dt;
+            if (player.footstepTimer <= 0) {
+              playSound("step");
+              player.footstepTimer = player.state === "RUN" ? 0.27 : 0.42;
+            }
+          }
+
+          animatePlayerRig(dt, horizSpeed);
+        }
+
+        function animatePlayerRig(dt, speedVal) {
+          player.animTime += dt;
+          const t = player.animTime;
+          const rig = playerRig;
+
+          rig.root.position.copy(player.pos);
+          rig.root.rotation.y = player.yaw;
+
+          if (player.state === "IDLE") {
+            const breathe = Math.sin(t * 2.2);
+            rig.bodyPivot.position.y = 0.92 + breathe * 0.015;
+            rig.bodyPivot.rotation.x = 0;
+            rig.headGroup.rotation.y = Math.sin(t * 0.9) * 0.14;
+            rig.leftLeg.rotation.x = THREE.MathUtils.lerp(rig.leftLeg.rotation.x, 0, 10 * dt);
+            rig.rightLeg.rotation.x = THREE.MathUtils.lerp(rig.rightLeg.rotation.x, 0, 10 * dt);
+            rig.leftArm.rotation.x = THREE.MathUtils.lerp(rig.leftArm.rotation.x, breathe * 0.05, 10 * dt);
+            rig.rightArm.rotation.x = THREE.MathUtils.lerp(rig.rightArm.rotation.x, -breathe * 0.05, 10 * dt);
+          } else if (player.state === "WALK" || player.state === "RUN") {
+            const freq = player.state === "RUN" ? 13.5 : 8.5;
+            const amp = player.state === "RUN" ? 0.85 : 0.52;
+            const swing = Math.sin(t * freq) * amp;
+            rig.leftLeg.rotation.x = swing;
+            rig.rightLeg.rotation.x = -swing;
+            rig.leftArm.rotation.x = -swing * 0.85;
+            rig.rightArm.rotation.x = swing * 0.85;
+            rig.bodyPivot.position.y = 0.92 + Math.abs(Math.cos(t * freq)) * 0.055;
+            rig.bodyPivot.rotation.x = player.state === "RUN" ? 0.18 : 0.06;
+            rig.headGroup.rotation.y = 0;
+          } else if (player.state === "JUMP") {
+            rig.leftLeg.rotation.x = 0.35;
+            rig.rightLeg.rotation.x = -0.25;
+            rig.leftArm.rotation.x = -0.9;
+            rig.rightArm.rotation.x = -0.9;
+            rig.bodyPivot.rotation.x = 0.08;
+          } else if (player.state === "SWINGING") {
+            rig.rightArm.rotation.x = -2.85;
+            rig.leftArm.rotation.x = -0.5;
+            rig.leftLeg.rotation.x = 0.45;
+            rig.rightLeg.rotation.x = -0.35;
+            rig.bodyPivot.rotation.x = 0.25;
+          } else if (player.state === "ROLLING") {
+            const progress = 1 - player.rollTimer / 0.4;
+            rig.bodyPivot.rotation.x = progress * Math.PI * 2;
+            rig.leftLeg.rotation.x = 0.9;
+            rig.rightLeg.rotation.x = 0.9;
+          } else if (player.state === "STRIKE") {
+            rig.rightArm.rotation.x = -1.75;
+            rig.leftArm.rotation.x = 0.45;
+            rig.bodyPivot.rotation.x = 0.28;
+          } else if (player.state === "CLIMBING") {
+            const climbPhase = speedVal > 0.1 ? Math.sin(t * 11) : 0;
+            rig.leftArm.rotation.x = -2.2 + climbPhase * 0.55;
+            rig.rightArm.rotation.x = -2.2 - climbPhase * 0.55;
+            rig.leftLeg.rotation.x = -0.4 - climbPhase * 0.4;
+            rig.rightLeg.rotation.x = -0.4 + climbPhase * 0.4;
+            rig.bodyPivot.rotation.x = -0.08;
+          } else if (player.state === "LEDGE_GRAB") {
+            rig.leftArm.rotation.x = -2.7;
+            rig.rightArm.rotation.x = -2.7;
+            rig.leftLeg.rotation.x = 0.15;
+            rig.rightLeg.rotation.x = -0.15;
+            rig.bodyPivot.rotation.x = 0;
+          }
+        }
+
+        // ====================================================================
+        // SECTION 4: THIRD-PERSON FOLLOW CAMERA
+        // ====================================================================
+
+        const camState = {
+          yaw: 0, // Looking North (-Z) behind player at start
+          pitch: 0.32,
+          distance: 6.4,
+          currentPos: new THREE.Vector3(0, 4, 35),
+          lookTarget: new THREE.Vector3(0, 1.5, 29),
+          isDragging: false,
+          shake: 0,
+        };
+
+        const canvasEl = renderer.domElement;
+
+        function safeRequestPointerLock() {
+          if (touchInput.enabled || isMobileDevice) return;
+          if (canvasEl.requestPointerLock) {
+            try {
+              const maybePromise = canvasEl.requestPointerLock();
+              if (maybePromise && typeof maybePromise.catch === "function") {
+                maybePromise.catch(() => {});
+              }
+            } catch (_) {}
+          }
+        }
+
+        canvasEl.addEventListener("click", () => {
+          if (gameState === "PLAYING" && document.pointerLockElement !== canvasEl) {
+            safeRequestPointerLock();
+          }
+        });
+
+        canvasEl.addEventListener("mousedown", (e) => {
+          if (e.button === 0) {
+            if (gameState === "PLAYING" && document.pointerLockElement === canvasEl) {
+              strikePressed = true;
+            } else {
+              camState.isDragging = true;
+            }
+          } else if (e.button === 2) {
+            if (gameState === "PLAYING") grapplePressed = true;
+            camState.isDragging = true;
+          }
+        });
+        window.addEventListener("mouseup", () => {
+          camState.isDragging = false;
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (gameState !== "PLAYING") return;
+          const isLocked = document.pointerLockElement === canvasEl;
+          if (!isLocked && !camState.isDragging) return;
+          const sensitivity = 0.0028;
+          camState.yaw -= (e.movementX || 0) * sensitivity;
+          camState.pitch = THREE.MathUtils.clamp(
+            camState.pitch + (e.movementY || 0) * sensitivity,
+            -0.2,
+            1.15
+          );
+        });
+
+        canvasEl.addEventListener(
+          "wheel",
+          (e) => {
+            camState.distance = THREE.MathUtils.clamp(
+              camState.distance + e.deltaY * 0.004,
+              3.5,
+              10.5
+            );
+          },
+          { passive: true }
+        );
+
+        const _desiredCamPos = new THREE.Vector3();
+        const _desiredTarget = new THREE.Vector3();
+
+        function updateCamera(dt) {
+          // Optional Arrow-key camera look fallback for trackpad users
+          if (keys["ArrowLeft"]) camState.yaw += 2.0 * dt;
+          if (keys["ArrowRight"]) camState.yaw -= 2.0 * dt;
+          if (keys["ArrowUp"]) camState.pitch = Math.max(-0.2, camState.pitch - 1.4 * dt);
+          if (keys["ArrowDown"]) camState.pitch = Math.min(1.15, camState.pitch + 1.4 * dt);
+
+          // Focus slightly above player shoulders
+          _desiredTarget.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
+
+          const horizDist = Math.cos(camState.pitch) * camState.distance;
+          const vertDist = Math.sin(camState.pitch) * camState.distance;
+
+          _desiredCamPos.set(
+            _desiredTarget.x + Math.sin(camState.yaw) * horizDist,
+            _desiredTarget.y + vertDist,
+            _desiredTarget.z + Math.cos(camState.yaw) * horizDist
+          );
+
+          // Keep camera above terrain floor
+          if (_desiredCamPos.y < -1.1) _desiredCamPos.y = -1.1;
+
+          const smooth = 1 - Math.exp(-12 * dt);
+          camState.currentPos.lerp(_desiredCamPos, smooth);
+          camState.lookTarget.lerp(_desiredTarget, smooth);
+
+          // Dynamic Uncharted-style FOV widen when sprinting or swinging
+          const targetFov =
+            player.state === "SWINGING" ? 72 : player.state === "RUN" ? 68 : 62;
+          if (Math.abs(camera.fov - targetFov) > 0.1) {
+            camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 7 * dt);
+            camera.updateProjectionMatrix();
+          }
+
+          camera.position.copy(camState.currentPos);
+          if (camState.shake > 0.005) {
+            camera.position.x += (Math.random() - 0.5) * camState.shake;
+            camera.position.y += (Math.random() - 0.5) * camState.shake;
+            camState.shake = Math.max(0, camState.shake - 1.6 * dt);
+          }
+          camera.lookAt(camState.lookTarget);
+        }
+
+        // ====================================================================
+        // SECTION 5: PUZZLES (STATUES, LIGHT-BEAM MIRRORS, RELICS & CLUES)
+        // ====================================================================
+
+        const interactables = [];
+        const relics = [];
+        let collectedRelicsCount = 0;
+        let sanctumUnlocked = false;
+        let gameWon = false;
+
+        // 5A. CLUE TABLETS
+        const discoveredHints = [];
+        function createClueTablet(x, y, z, rotY, id, title, text) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+          group.rotation.y = rotY;
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.8), MAT.darkStone);
+          base.position.y = 0.175;
+          base.castShadow = true;
+          group.add(base);
+
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.25), MAT.sandstone);
+          slab.position.y = 0.95;
+          slab.castShadow = true;
+          group.add(slab);
+
+          const glyph = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.85, 0.29),
+            new THREE.MeshStandardMaterial({
+              color: 0xf4b942,
+              emissive: 0x6b3d0a,
+              roughness: 0.4,
+              metalness: 0.7,
+            })
+          );
+          glyph.position.y = 1.0;
+          group.add(glyph);
+
+          scene.add(group);
+
+          interactables.push({
+            pos: new THREE.Vector3(x, y, z),
+            radius: 2.6,
+            prompt: "Press E to Read Carved Tablet",
+            onInteract: () => {
+              showClueToast(title, text);
+              addHintToJournal(id, title, text);
+              playSound("chime");
+            },
+          });
+        }
+
+        createClueTablet(
+          0,
+          0,
+          20.5,
+          0,
+          "tablet_1",
+          "Tablet of the Three Paths",
+          "Three Sacred Relics seal Surya's Sanctum to the north: one in the West Guardian Shrine, one atop the East Mirror Sanctuary, and one beyond the North-West Spike Crypt."
+        );
+        createClueTablet(
+          -19.5,
+          0,
+          -3.2,
+          Math.PI * 0.25,
+          "tablet_2",
+          "Tablet of the Stone Guardians",
+          "Three Yaksha statues surround the West Sun Altar. Rotate each guardian with [E] so all three face INWARD toward the central flame."
+        );
+        createClueTablet(
+          25.5,
+          4.5,
+          -13.5,
+          Math.PI * 0.15,
+          "tablet_3",
+          "Tablet of Brass & Sunfire",
+          "Catch the western sunbeam on the first brass mirror, bounce it south to the second mirror, and reflect it east into the golden Surya Prism."
+        );
+        createClueTablet(
+          -34.5,
+          5.0,
+          -26.5,
+          Math.PI * 0.3,
+          "tablet_4",
+          "Tablet of the Inner Door",
+          "Once all three relics burn above the Sanctum Arch, enter the golden chamber to claim the Heart of Surya."
+        );
+
+        // 5B. RELIC COLLECTIBLES
+        function createRelic(id, slotIndex, name, x, y, z, colorHex, startsLocked = false) {
+          const group = new THREE.Group();
+          group.position.set(x, y, z);
+
+          const ped = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.65, 0.8, 0.9, 8),
+            MAT.darkStone
+          );
+          ped.position.y = 0.45;
+          ped.castShadow = true;
+          group.add(ped);
+
+          const gemMat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: 0.45,
+            roughness: 0.18,
+            metalness: 0.8,
+          });
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), gemMat);
+          gem.position.y = 1.45;
+          group.add(gem);
+
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.05, 6, 16), MAT.gold);
+          ring.position.y = 1.45;
+          group.add(ring);
+
+          const cageMat = new THREE.MeshBasicMaterial({
+            color: 0xffaa44,
+            wireframe: true,
+            transparent: true,
+            opacity: startsLocked ? 0.65 : 0.0,
+          });
+          const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.35, 8), cageMat);
+          cage.position.y = 1.45;
+          cage.visible = startsLocked;
+          group.add(cage);
+
+          const glow = new THREE.PointLight(colorHex, startsLocked ? 0.5 : 1.6, 8);
+          glow.position.y = 1.6;
+          group.add(glow);
+
+          scene.add(group);
+
+          const rObj = {
+            id,
+            slotIndex,
+            name,
+            pos: new THREE.Vector3(x, y, z),
+            locked: startsLocked,
+            collected: false,
+            gem,
+            ring,
+            cage,
+            glow,
+          };
+          relics.push(rObj);
+          return rObj;
+        }
+
+        // Relic 1: Lotus Crown (West Statue Puzzle Altar)
+        const relicWest = createRelic("lotus", 0, "Lotus Crown", -29, 0, 1, 0xffc857, true);
+        // Relic 2: Surya Disc (East Light-Beam Sanctuary)
+        const relicEast = createRelic("surya", 1, "Surya Disc", 39, 4.5, -20.5, 0xff9f38, true);
+        // Relic 3: Emerald Naga Idol (North-West Spike Crypt Balcony)
+        const relicCrypt = createRelic("naga", 2, "Emerald Naga", -35.5, 5.0, -24.0, 0x4ade80, false);
+
+        // 5C. PUZZLE 1: ROTATING GUARDIAN STATUES (West Courtyard)
+        const statuePuzzles = [];
+        let statuePuzzleSolved = false;
+
+        // Glowing sun-rune strips on floor pointing from each statue to the altar (-29, 0, 1)
+        function createGuardianStatue(x, z, initialDirIndex, targetDirIndex, runePos, runeRotY) {
+          const group = new THREE.Group();
+          group.position.set(x, 0, z);
+
+          const plinth = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.05, 1.2, 0.5, 12),
+            MAT.darkStone
+          );
+          plinth.position.y = 0.25;
+          plinth.castShadow = true;
+          group.add(plinth);
+
+          // Rotating upper body
+          const rotGroup = new THREE.Group();
+          rotGroup.position.y = 0.5;
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.55, 0.72), MAT.sandstone);
+          body.position.y = 0.78;
+          body.castShadow = true;
+          rotGroup.add(body);
+
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.62, 0.62), MAT.mossStone);
+          head.position.y = 1.85;
+          head.castShadow = true;
+          rotGroup.add(head);
+
+          // Crown
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.55, 6), MAT.gold);
+          crown.position.y = 2.4;
+          rotGroup.add(crown);
+
+          // Unmistakable forward-pointing Golden Lantern & Arms (+Z in local space)
+          const arms = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 0.65), MAT.sandstone);
+          arms.position.set(0, 1.15, 0.36);
+          rotGroup.add(arms);
+
+          const lantern = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.24, 0),
+            new THREE.MeshStandardMaterial({
+              color: 0xffd166,
+              emissive: 0xd97706,
+              emissiveIntensity: 0.9,
+            })
+          );
+          lantern.position.set(0, 1.15, 0.85);
+          rotGroup.add(lantern);
+
+          group.add(rotGroup);
+          scene.add(group);
+
+          colliders.push({
+            minX: x - 0.95,
+            maxX: x + 0.95,
+            minY: 0,
+            maxY: 2.8,
+            minZ: z - 0.95,
+            maxZ: z + 0.95,
+            active: true,
+            tag: "statue",
+          });
+
+          // Floor rune strip between statue and central altar
+          const runeMat = new THREE.MeshStandardMaterial({
+            color: 0x423024,
+            emissive: 0x000000,
+            roughness: 0.6,
+          });
+          const rune = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 4.6), runeMat);
+          rune.position.set(runePos.x, 0.03, runePos.z);
+          rune.rotation.y = runeRotY;
+          scene.add(rune);
+
+          // Dir indices: 0 = South (+Z), 1 = West (-X), 2 = North (-Z), 3 = East (+X)
+          const angleForDir = (idx) => -idx * (Math.PI / 2);
+
+          const sObj = {
+            dir: initialDirIndex,
+            targetDir: targetDirIndex,
+            currentYaw: angleForDir(initialDirIndex),
+            targetYaw: angleForDir(initialDirIndex),
+            rotGroup,
+            runeMat,
+          };
+          rotGroup.rotation.y = sObj.currentYaw;
+          statuePuzzles.push(sObj);
+
+          interactables.push({
+            pos: new THREE.Vector3(x, 0, z),
+            radius: 2.8,
+            prompt: "Press E to Rotate Guardian Statue",
+            onInteract: () => {
+              if (statuePuzzleSolved) return;
+              sObj.dir = (sObj.dir + 1) % 4;
+              sObj.targetYaw = angleForDir(sObj.dir);
+              playSound("stone");
+              checkStatuePuzzle();
+            },
+          });
+        }
+
+        // North statue at (-29, -7) needs South (0)
+        createGuardianStatue(-29, -7, 2, 0, { x: -29, z: -3.2 }, 0);
+        // West statue at (-37, 1) needs East (3)
+        createGuardianStatue(-37, 1, 1, 3, { x: -33.2, z: 1 }, Math.PI / 2);
+        // South statue at (-29, 9) needs North (2)
+        createGuardianStatue(-29, 9, 3, 2, { x: -29, z: 5.2 }, 0);
+
+        function checkStatuePuzzle() {
+          let allAligned = true;
+          for (const s of statuePuzzles) {
+            const aligned = s.dir === s.targetDir;
+            s.runeMat.emissive.setHex(aligned ? 0xf59e0b : 0x000000);
+            s.runeMat.emissiveIntensity = aligned ? 1.1 : 0;
+            if (!aligned) allAligned = false;
+          }
+          if (allAligned && !statuePuzzleSolved) {
+            statuePuzzleSolved = true;
+            relicWest.locked = false;
+            relicWest.cage.visible = false;
+            relicWest.glow.intensity = 2.0;
+            showStatusBanner("Guardians Aligned — Lotus Crown Unlocked!");
+            playSound("solve");
+          }
+        }
+        checkStatuePuzzle();
+
+        // 5D. PUZZLE 2: LIGHT-BEAM & BRASS MIRRORS (East Mirror Sanctuary)
+        const mirrorOrigin = new THREE.Vector3(23, 5.85, -24);
+        const receptorPos = new THREE.Vector3(39, 5.85, -16);
+        let mirrorPuzzleSolved = false;
+
+        // Emitter Obelisk
+        const emitterGroup = new THREE.Group();
+        emitterGroup.position.set(23, 4.5, -24);
+        const emPed = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 1.4), MAT.darkStone);
+        emPed.position.y = 1.1;
+        emitterGroup.add(emPed);
+        const emCore = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 12, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffe484 })
+        );
+        emCore.position.y = 1.35;
+        emitterGroup.add(emCore);
+        scene.add(emitterGroup);
+
+        // Sun Prism Receptor
+        const receptorGroup = new THREE.Group();
+        receptorGroup.position.set(39, 4.5, -16);
+        const recPed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 1.5), MAT.darkStone);
+        recPed.position.y = 0.6;
+        receptorGroup.add(recPed);
+        const recCrystalMat = new THREE.MeshStandardMaterial({
+          color: 0xfbbf24,
+          emissive: 0x451a03,
+          roughness: 0.15,
+          metalness: 0.6,
+        });
+        const recCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), recCrystalMat);
+        recCrystal.position.y = 1.65;
+        receptorGroup.add(recCrystal);
+        scene.add(receptorGroup);
+
+        // Rotatable Brass Mirrors (8 angles: 45 deg steps)
+        const mirrors = [];
+        function createMirrorPedestal(x, z, initialStep) {
+          const group = new THREE.Group();
+          group.position.set(x, 4.5, z);
+
+          const ped = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.75, 0.9, 0.9, 8),
+            MAT.darkStone
+          );
+          ped.position.y = 0.45;
+          ped.castShadow = true;
+          group.add(ped);
+
+          const rotGroup = new THREE.Group();
+          rotGroup.position.y = 1.35;
+
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.45, 0.16), MAT.brass);
+          frame.castShadow = true;
+          rotGroup.add(frame);
+
+          // Mirror reflective face pointing along local +Z
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.18, 0.2), MAT.mirrorGlass);
+          glass.position.z = 0.02;
+          rotGroup.add(glass);
+
+          group.add(rotGroup);
+          scene.add(group);
+
+          colliders.push({
+            minX: x - 0.75,
+            maxX: x + 0.75,
+            minY: 4.5,
+            maxY: 6.8,
+            minZ: z - 0.75,
+            maxZ: z + 0.75,
+            active: true,
+            tag: "mirror",
+          });
+
+          const mObj = {
+            pos: new THREE.Vector3(x, 5.85, z),
+            step: initialStep, // 0..7 -> angle = step * PI/4
+            currentYaw: initialStep * (Math.PI / 4),
+            targetYaw: initialStep * (Math.PI / 4),
+            rotGroup,
+          };
+          rotGroup.rotation.y = mObj.currentYaw;
+          mirrors.push(mObj);
+
+          interactables.push({
+            pos: new THREE.Vector3(x, 4.5, z),
+            radius: 2.8,
+            prompt: "Press E to Rotate Brass Mirror (45°)",
+            onInteract: () => {
+              if (mirrorPuzzleSolved) return;
+              mObj.step = (mObj.step + 1) % 8;
+              mObj.targetYaw = mObj.step * (Math.PI / 4);
+              playSound("brass");
+              recomputeLightBeam();
+            },
+          });
+        }
+
+        // Mirror 1 at (31, -24): needs step 7 (-PI/4, normal (-0.707, 0, +0.707)) to bounce +X -> +Z
+        createMirrorPedestal(31, -24, 5);
+        // Mirror 2 at (31, -16): needs step 3 (3*PI/4, normal (+0.707, 0, -0.707)) to bounce +Z -> +X
+        createMirrorPedestal(31, -16, 1);
+
+        // Dynamic Light Beam Segment Meshes (up to 3 segments)
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: 0xffdf78,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+        });
+        const beamSegments = [0, 1, 2].map(() => {
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 8), beamMat);
+          m.visible = false;
+          scene.add(m);
+          return m;
+        });
+
+        function placeBeamSegment(mesh, p1, p2) {
+          const dist = p1.distanceTo(p2);
+          if (dist < 0.05) {
+            mesh.visible = false;
+            return;
+          }
+          mesh.visible = true;
+          mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+          mesh.scale.set(1, dist, 1);
+          mesh.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            p2.clone().sub(p1).normalize()
+          );
+        }
+
+        function rayHitSphereXZ(orig, dir, target, radius) {
+          const ocX = target.x - orig.x;
+          const ocZ = target.z - orig.z;
+          const proj = ocX * dir.x + ocZ * dir.z;
+          if (proj <= 0.3) return null;
+          const perpSq = ocX * ocX + ocZ * ocZ - proj * proj;
+          if (perpSq <= radius * radius) return proj;
+          return null;
+        }
+
+        function recomputeLightBeam() {
+          beamSegments.forEach((b) => (b.visible = false));
+
+          let curOrig = mirrorOrigin.clone();
+          let curDir = new THREE.Vector3(1, 0, 0); // Shoots East (+X)
+
+          for (let bounce = 0; bounce < 3; bounce++) {
+            let bestDist = 16.0;
+            let hitMirror = null;
+            let hitReceptor = false;
+
+            // Test mirrors
+            for (const m of mirrors) {
+              const d = rayHitSphereXZ(curOrig, curDir, m.pos, 0.75);
+              if (d !== null && d < bestDist) {
+                bestDist = d;
+                hitMirror = m;
+                hitReceptor = false;
+              }
+            }
+
+            // Test receptor crystal
+            const dRec = rayHitSphereXZ(curOrig, curDir, receptorPos, 0.75);
+            if (dRec !== null && dRec < bestDist) {
+              bestDist = dRec;
+              hitMirror = null;
+              hitReceptor = true;
+            }
+
+            const endPt = curOrig.clone().addScaledVector(curDir, bestDist);
+            placeBeamSegment(beamSegments[bounce], curOrig, endPt);
+
+            if (hitReceptor) {
+              if (!mirrorPuzzleSolved) {
+                mirrorPuzzleSolved = true;
+                recCrystalMat.emissiveIntensity = 1.6;
+                relicEast.locked = false;
+                relicEast.cage.visible = false;
+                relicEast.glow.intensity = 2.0;
+                showStatusBanner("Sunbeam Aligned — Surya Disc Unlocked!");
+                playSound("solve");
+              }
+              break;
+            } else if (hitMirror) {
+              // Normal of mirror face (+Z rotated by targetYaw)
+              const yaw = hitMirror.targetYaw;
+              const normal = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+              const dot = curDir.dot(normal);
+              if (dot >= -0.05) {
+                // Hit back of mirror -> absorbs beam
+                break;
+              }
+              // Specular reflection R = D - 2*(D·N)*N
+              curDir = curDir.clone().addScaledVector(normal, -2 * dot).normalize();
+              curOrig = hitMirror.pos.clone();
+            } else {
+              break;
+            }
+          }
+        }
+        recomputeLightBeam();
+
+        // 5E. FINAL CHAMBER GOAL (Heart of Surya)
+        const heartGroup = new THREE.Group();
+        heartGroup.position.set(0, 2.0, -32);
+        const heartPed = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.1, 1.4, 1.1, 10),
+          MAT.darkStone
+        );
+        heartPed.position.y = 0.55;
+        heartGroup.add(heartPed);
+
+        const heartGem = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.65, 0),
+          new THREE.MeshStandardMaterial({
+            color: 0xffd166,
+            emissive: 0xf59e0b,
+            emissiveIntensity: 1.1,
+            roughness: 0.12,
+            metalness: 0.85,
+          })
+        );
+        heartGem.position.y = 2.1;
+        heartGroup.add(heartGem);
+
+        const heartHalo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 24), MAT.gold);
+        heartHalo.position.y = 2.1;
+        heartGroup.add(heartHalo);
+
+        const heartLight = new THREE.PointLight(0xffb84d, 2.4, 16);
+        heartLight.position.y = 2.4;
+        heartGroup.add(heartLight);
+        scene.add(heartGroup);
+
+        // ====================================================================
+        // SECTION 6: ENEMIES (SHORELINE MERCENARIES & RIVAL LEADER AI)
+        // ====================================================================
+
+        const enemies = [];
+        function spawnEnemy(opts) {
+          const rig = buildExplorerRig(opts.tunic, opts.scarf, opts.hat);
+          scene.add(rig.root);
+
+          const lantern = new THREE.PointLight(opts.isLeader ? 0xff4422 : 0xffaa44, 1.1, 8);
+          lantern.position.set(0, 1.2, 0.5);
+          rig.root.add(lantern);
+
+          const e = {
+            rig,
+            isLeader: opts.isLeader,
+            homePos: opts.waypoints[0].clone(),
+            pos: opts.waypoints[0].clone(),
+            yaw: 0,
+            waypoints: opts.waypoints,
+            wpIndex: 1 % opts.waypoints.length,
+            hp: opts.isLeader ? 150 : 100,
+            maxHp: opts.isLeader ? 150 : 100,
+            state: "PATROL", // PATROL | CHASE | DOWN
+            loseSightTimer: 0,
+            attackWindup: 0,
+            attackCooldown: 0,
+            staggerTimer: 0,
+            respawnTimer: 0,
+            animTime: Math.random() * 5,
+            bounds: opts.bounds,
+          };
+          rig.root.position.copy(e.pos);
+          enemies.push(e);
+        }
+
+        // 1. Rival Leader patrolling Central Plaza
+        spawnEnemy({
+          isLeader: true,
+          tunic: 0x8c2323,
+          scarf: 0x241c18,
+          hat: 0x2c1b18,
+          waypoints: [
+            new THREE.Vector3(6.5, 0, 8),
+            new THREE.Vector3(6.5, 0, -10),
+            new THREE.Vector3(-6.5, 0, -10),
+            new THREE.Vector3(-6.5, 0, 8),
+          ],
+          bounds: { minX: -12.5, maxX: 12.5, minZ: -13.0, maxZ: 12.5 },
+        });
+
+        // 2. Mercenary guarding West Shrine Entrance
+        spawnEnemy({
+          isLeader: false,
+          tunic: 0x3f4f44,
+          scarf: 0x7f1d1d,
+          hat: 0x2b2d2f,
+          waypoints: [
+            new THREE.Vector3(-22, 0, -6),
+            new THREE.Vector3(-22, 0, 8),
+          ],
+          bounds: { minX: -40, maxX: -18, minZ: -10, maxZ: 12 },
+        });
+
+        // 3. Mercenary guarding South-East Avenue Approach
+        spawnEnemy({
+          isLeader: false,
+          tunic: 0x3f4f44,
+          scarf: 0x7f1d1d,
+          hat: 0x2b2d2f,
+          waypoints: [
+            new THREE.Vector3(-5, 0, 18),
+            new THREE.Vector3(5, 0, 18),
+          ],
+          bounds: { minX: -9, maxX: 9, minZ: 14, maxZ: 25 },
+        });
+
+        function updateEnemies(dt) {
+          if (gameWon) return;
+
+          for (const en of enemies) {
+            if (en.state === "DOWN") {
+              en.rig.root.rotation.x = THREE.MathUtils.lerp(en.rig.root.rotation.x, -Math.PI / 2, 10 * dt);
+              en.rig.root.position.y = en.pos.y + 0.25;
+              en.respawnTimer -= dt;
+              if (en.respawnTimer <= 0) {
+                en.state = "PATROL";
+                en.hp = en.maxHp;
+                en.pos.copy(en.homePos);
+                en.rig.root.rotation.x = 0;
+              }
+              continue;
+            }
+            en.rig.root.rotation.x = 0;
+
+            if (en.staggerTimer > 0) {
+              en.staggerTimer -= dt;
+              en.rig.root.position.copy(en.pos);
+              continue;
+            }
+            if (en.attackCooldown > 0) en.attackCooldown -= dt;
+
+            const dx = player.pos.x - en.pos.x;
+            const dz = player.pos.z - en.pos.z;
+            const distXZ = Math.hypot(dx, dz);
+            const playerOnLevel = Math.abs(player.pos.y - en.pos.y) < 1.8 && player.state !== "CLIMBING" && player.state !== "SWINGING";
+
+            // Detection cone (tighter behind so player can stealth takedown!)
+            let seesPlayer = false;
+            if (playerOnLevel) {
+              const toPlayerAngle = Math.atan2(dx, dz);
+              let angleDiff = toPlayerAngle - en.yaw;
+              while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+              while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+              if (distXZ < 2.2 && player.state === "RUN") seesPlayer = true;
+              else if (distXZ < 12.5 && Math.abs(angleDiff) < 0.95) seesPlayer = true;
+            }
+
+            if (seesPlayer) {
+              if (en.state !== "CHASE") {
+                en.state = "CHASE";
+                playSound("alert");
+              }
+              en.loseSightTimer = 4.5;
+            } else if (en.state === "CHASE") {
+              en.loseSightTimer -= dt;
+              if (en.loseSightTimer <= 0 || !playerOnLevel) {
+                en.state = "PATROL";
+                en.attackWindup = 0;
+              }
+            }
+
+            let targetPos;
+            let moveSpeed = 2.8;
+            if (en.state === "CHASE") {
+              targetPos = player.pos;
+              moveSpeed = en.isLeader ? 5.6 : 4.8;
+            } else {
+              targetPos = en.waypoints[en.wpIndex];
+              if (Math.hypot(targetPos.x - en.pos.x, targetPos.z - en.pos.z) < 0.8) {
+                en.wpIndex = (en.wpIndex + 1) % en.waypoints.length;
+                targetPos = en.waypoints[en.wpIndex];
+              }
+            }
+
+            // Move & Face
+            const tx = targetPos.x - en.pos.x;
+            const tz = targetPos.z - en.pos.z;
+            const tLen = Math.hypot(tx, tz);
+            if (tLen > (en.state === "CHASE" ? 1.25 : 0.1)) {
+              const nx = tx / tLen;
+              const nz = tz / tLen;
+              const targetYaw = Math.atan2(nx, nz);
+              let yDiff = targetYaw - en.yaw;
+              while (yDiff > Math.PI) yDiff -= Math.PI * 2;
+              while (yDiff < -Math.PI) yDiff += Math.PI * 2;
+              en.yaw += yDiff * Math.min(1, 8 * dt);
+
+              const rawX = THREE.MathUtils.clamp(en.pos.x + nx * moveSpeed * dt, en.bounds.minX, en.bounds.maxX);
+              const rawZ = THREE.MathUtils.clamp(en.pos.z + nz * moveSpeed * dt, en.bounds.minZ, en.bounds.maxZ);
+              const col = resolvePlayerHorizontalCollisions(rawX, rawZ, en.pos.y, 0.44);
+              en.pos.x = col.x;
+              en.pos.z = col.z;
+            }
+
+            // Melee Attack Windup (telegraphed so player can dodge roll with C!)
+            if (en.state === "CHASE" && distXZ < 1.75 && Math.abs(player.pos.y - en.pos.y) < 1.4) {
+              if (en.attackCooldown <= 0) {
+                en.attackWindup += dt;
+                en.rig.rightArm.rotation.x = -2.2;
+                if (en.attackWindup >= 0.34) {
+                  en.attackWindup = 0;
+                  en.attackCooldown = 1.25;
+                  damagePlayer(35, "Defeated by Rival Mercenaries — Respawned");
+                }
+              }
+            } else {
+              en.attackWindup = 0;
+            }
+
+            // Walk Animation
+            en.animTime += dt * (en.state === "CHASE" ? 11.5 : 6.5);
+            const swing = Math.sin(en.animTime) * (en.state === "CHASE" ? 0.78 : 0.42);
+            en.rig.root.position.copy(en.pos);
+            en.rig.root.rotation.y = en.yaw;
+            en.rig.leftLeg.rotation.x = swing;
+            en.rig.rightLeg.rotation.x = -swing;
+            en.rig.leftArm.rotation.x = -swing * 0.8;
+            if (en.attackWindup <= 0) en.rig.rightArm.rotation.x = swing * 0.8;
+            en.rig.bodyPivot.rotation.x = en.state === "CHASE" ? 0.16 : 0.04;
+          }
+        }
+
+        // ====================================================================
+        // SECTION 7: UI, HUD, PROCEDURAL AUDIO & GAME LOOP
+        // ====================================================================
+
+        let gameState = "TITLE"; // TITLE | PLAYING | WON
+        let elapsedTime = 0;
+        let runTimer = 0;
+        let collectedTreasuresCount = 0;
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        const hudEl = document.getElementById("hud");
+        const titleScreen = document.getElementById("title-screen");
+        const winScreen = document.getElementById("win-screen");
+        const healthTextEl = document.getElementById("health-text");
+        const healthFillEl = document.getElementById("health-fill");
+        const relicCounterEl = document.getElementById("relic-counter");
+        const treasureCounterEl = document.getElementById("treasure-counter");
+        const objectiveEl = document.getElementById("hud-objective");
+        const interactPromptEl = document.getElementById("interact-prompt");
+        const clueToastEl = document.getElementById("clue-toast");
+        const clueToastTitle = document.getElementById("clue-toast-title");
+        const clueToastText = document.getElementById("clue-toast-text");
+        const statusBannerEl = document.getElementById("status-banner");
+        const damageFlashEl = document.getElementById("damage-flash");
+        const hintDrawerEl = document.getElementById("hint-drawer");
+        const hintListEl = document.getElementById("hint-list");
+        const grappleReticleEl = document.getElementById("grapple-reticle");
+        const enemyMarkerEl = document.getElementById("enemy-marker");
+
+        let clueTimer = 0;
+        let bannerTimer = 0;
+
+        function initAudio() {
+          if (audioCtx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+
+          // Subtle ambient jungle wind loop
+          const bufSize = audioCtx.sampleRate * 2;
+          const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + 0.03 * white) / 1.03;
+            lastOut = data[i];
+            data[i] *= 0.8;
+          }
+          const windSrc = audioCtx.createBufferSource();
+          windSrc.buffer = buf;
+          windSrc.loop = true;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 340;
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.07;
+          windSrc.connect(filter).connect(gain).connect(audioCtx.destination);
+          windSrc.start();
+        }
+
+        function playSound(type) {
+          if (!audioEnabled || !audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          const playTone = (freq, endFreq, dur, wave = "sine", vol = 0.12) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g).connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+          };
+
+          if (type === "step") playTone(120 + Math.random() * 30, 70, 0.06, "triangle", 0.05);
+          else if (type === "jump") playTone(210, 420, 0.14, "sine", 0.09);
+          else if (type === "land") playTone(140, 55, 0.11, "triangle", 0.1);
+          else if (type === "grab") playTone(320, 240, 0.08, "triangle", 0.07);
+          else if (type === "grapple") playTone(280, 680, 0.16, "triangle", 0.11);
+          else if (type === "takedown") playTone(170, 45, 0.18, "sawtooth", 0.14);
+          else if (type === "stone") playTone(110, 68, 0.35, "sawtooth", 0.08);
+          else if (type === "brass") playTone(660, 520, 0.28, "sine", 0.11);
+          else if (type === "chime") playTone(528, 792, 0.32, "sine", 0.1);
+          else if (type === "crumble") playTone(160, 65, 0.4, "sawtooth", 0.09);
+          else if (type === "hurt") playTone(220, 80, 0.35, "sawtooth", 0.14);
+          else if (type === "alert") playTone(440, 660, 0.22, "square", 0.08);
+          else if (type === "solve" || type === "relic") {
+            [392, 493.88, 587.33, 783.99].forEach((f, i) => {
+              setTimeout(() => playTone(f, f, 0.4, "sine", 0.12), i * 85);
+            });
+          }
+        }
+
+        function showStatusBanner(msg) {
+          statusBannerEl.textContent = msg;
+          statusBannerEl.classList.add("visible");
+          bannerTimer = 3.2;
+        }
+
+        function showClueToast(title, text) {
+          clueToastTitle.textContent = title;
+          clueToastText.textContent = text;
+          clueToastEl.classList.add("visible");
+          clueTimer = 8.0;
+        }
+
+        function triggerDamageFlash() {
+          damageFlashEl.classList.add("active");
+          setTimeout(() => damageFlashEl.classList.remove("active"), 340);
+        }
+
+        function addHintToJournal(id, title, text) {
+          if (discoveredHints.some((h) => h.id === id)) return;
+          discoveredHints.push({ id, title, text });
+          renderJournal();
+        }
+
+        function renderJournal() {
+          if (discoveredHints.length === 0) {
+            hintListEl.innerHTML =
+              '<div class="hint-item"><div class="hint-item-body">Read carved Clue Tablets in the ruins to record hints here.</div></div>';
+            return;
+          }
+          hintListEl.innerHTML = discoveredHints
+            .map(
+              (h) =>
+                `<div class="hint-item"><div class="hint-item-title">${h.title}</div><div class="hint-item-body">${h.text}</div></div>`
+            )
+            .join("");
+        }
+        renderJournal();
+
+        function toggleHintDrawer() {
+          hintDrawerEl.classList.toggle("open");
+        }
+
+        const btnTouchInteractEl = document.getElementById("btn-touch-interact");
+        const btnTouchGrappleEl = document.getElementById("btn-touch-grapple");
+        const grappleReticleLabelEl = document.getElementById("grapple-reticle-label");
+
+        function enableTouchMode() {
+          if (touchInput.enabled) return;
+          touchInput.enabled = true;
+          document.body.classList.add("touch-active");
+          if (grappleReticleLabelEl) grappleReticleLabelEl.textContent = "Grapple";
+        }
+
+        if (isMobileDevice || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) {
+          enableTouchMode();
+        }
+        window.addEventListener("touchstart", enableTouchMode, { once: true, passive: true });
+
+        // Virtual Thumbstick Setup
+        const stickZoneEl = document.getElementById("touch-stick-zone");
+        const stickKnobEl = document.getElementById("touch-stick-knob");
+        let stickTouchId = null;
+
+        function updateStickFromPoint(clientX, clientY) {
+          const rect = stickZoneEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = 40;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          stickKnobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+          touchInput.moveX = dx / maxR;
+          touchInput.moveY = -dy / maxR;
+        }
+
+        function resetStick() {
+          stickTouchId = null;
+          stickKnobEl.style.transform = "translate(0px, 0px)";
+          touchInput.moveX = 0;
+          touchInput.moveY = 0;
+        }
+
+        stickZoneEl.addEventListener(
+          "touchstart",
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            enableTouchMode();
+            if (stickTouchId === null && e.changedTouches.length > 0) {
+              const t = e.changedTouches[0];
+              stickTouchId = t.identifier;
+              updateStickFromPoint(t.clientX, t.clientY);
+            }
+          },
+          { passive: false }
+        );
+        stickZoneEl.addEventListener(
+          "touchmove",
+          (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              const t = e.changedTouches[i];
+              if (t.identifier === stickTouchId) {
+                updateStickFromPoint(t.clientX, t.clientY);
+                break;
+              }
+            }
+          },
+          { passive: false }
+        );
+        const handleStickEnd = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === stickTouchId) {
+              resetStick();
+              break;
+            }
+          }
+        };
+        stickZoneEl.addEventListener("touchend", handleStickEnd, { passive: true });
+        stickZoneEl.addEventListener("touchcancel", handleStickEnd, { passive: true });
+
+        // Swipe-to-Look Camera Touch Zone
+        const lookZoneEl = document.getElementById("touch-look-zone");
+        let lookTouchId = null;
+        let lastLookX = 0;
+        let lastLookY = 0;
+
+        lookZoneEl.addEventListener(
+          "touchstart",
+          (e) => {
+            if (gameState !== "PLAYING") return;
+            enableTouchMode();
+            if (lookTouchId === null && e.changedTouches.length > 0) {
+              const t = e.changedTouches[0];
+              lookTouchId = t.identifier;
+              lastLookX = t.clientX;
+              lastLookY = t.clientY;
+            }
+          },
+          { passive: true }
+        );
+        lookZoneEl.addEventListener(
+          "touchmove",
+          (e) => {
+            if (gameState !== "PLAYING" || lookTouchId === null) return;
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              const t = e.changedTouches[i];
+              if (t.identifier === lookTouchId) {
+                const dx = t.clientX - lastLookX;
+                const dy = t.clientY - lastLookY;
+                lastLookX = t.clientX;
+                lastLookY = t.clientY;
+                camState.yaw -= dx * 0.0055;
+                camState.pitch = THREE.MathUtils.clamp(
+                  camState.pitch + dy * 0.0045,
+                  -0.2,
+                  1.15
+                );
+                break;
+              }
+            }
+          },
+          { passive: false }
+        );
+        const handleLookEnd = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === lookTouchId) {
+              lookTouchId = null;
+              break;
+            }
+          }
+        };
+        lookZoneEl.addEventListener("touchend", handleLookEnd, { passive: true });
+        lookZoneEl.addEventListener("touchcancel", handleLookEnd, { passive: true });
+
+        // Tactile Action Buttons
+        function bindTouchButton(id, onPress) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener(
+            "touchstart",
+            (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              el.classList.add("pressed");
+              onPress();
+            },
+            { passive: false }
+          );
+          el.addEventListener(
+            "touchend",
+            () => el.classList.remove("pressed"),
+            { passive: true }
+          );
+          el.addEventListener(
+            "touchcancel",
+            () => el.classList.remove("pressed"),
+            { passive: true }
+          );
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!touchInput.enabled) onPress();
+          });
+        }
+
+        bindTouchButton("btn-touch-jump", () => {
+          jumpPressed = true;
+        });
+        bindTouchButton("btn-touch-grapple", () => {
+          grapplePressed = true;
+        });
+        bindTouchButton("btn-touch-strike", () => {
+          strikePressed = true;
+        });
+        bindTouchButton("btn-touch-roll", () => {
+          rollPressed = true;
+        });
+        bindTouchButton("btn-touch-interact", () => {
+          interactPressed = true;
+        });
+
+        const sprintPillEl = document.getElementById("btn-touch-sprint");
+        bindTouchButton("btn-touch-sprint", () => {
+          touchInput.sprint = !touchInput.sprint;
+          sprintPillEl.classList.toggle("active", touchInput.sprint);
+        });
+
+        document.getElementById("btn-hints").addEventListener("click", toggleHintDrawer);
+        document.getElementById("btn-audio").addEventListener("click", () => {
+          audioEnabled = !audioEnabled;
+          document.getElementById("btn-audio").textContent = audioEnabled
+            ? "Sound: On"
+            : "Sound: Off";
+        });
+
+        document.getElementById("btn-start").addEventListener("click", () => {
+          try {
+            initAudio();
+          } catch (_) {}
+          titleScreen.classList.add("hidden");
+          hudEl.classList.add("active");
+          gameState = "PLAYING";
+          showStatusBanner("Find the 3 Sacred Relics to Unseal Surya's Sanctum");
+          safeRequestPointerLock();
+        });
+
+        document.getElementById("btn-replay").addEventListener("click", () => {
+          window.location.reload();
+        });
+
+        const _projVec = new THREE.Vector3();
+
+        // Update World Elements (Hazards, Puzzles, Relics, Treasures, Checkpoints, Particles)
+        function updateWorldAndGameplay(dt) {
+          elapsedTime += dt;
+          if (gameState === "PLAYING") runTimer += dt;
+
+          // Animate Cascading Jungle Waterfall & Grapple Rings
+          waterfallTex.offset.y -= dt * 1.4;
+          for (const gp of grapplePoints) {
+            gp.ring.rotation.y += dt * 1.3;
+          }
+
+          // Update Clue & Banner Timers
+          if (clueTimer > 0) {
+            clueTimer -= dt;
+            if (clueTimer <= 0) clueToastEl.classList.remove("visible");
+          }
+          if (bannerTimer > 0) {
+            bannerTimer -= dt;
+            if (bannerTimer <= 0) statusBannerEl.classList.remove("visible");
+          }
+
+          // Smooth Statue & Mirror Rotations
+          for (const s of statuePuzzles) {
+            s.currentYaw += (s.targetYaw - s.currentYaw) * Math.min(1, 10 * dt);
+            s.rotGroup.rotation.y = s.currentYaw;
+          }
+          for (const m of mirrors) {
+            m.currentYaw += (m.targetYaw - m.currentYaw) * Math.min(1, 12 * dt);
+            m.rotGroup.rotation.y = m.currentYaw;
+          }
+
+          // Crumbling Floor Lifecycle
+          for (const cf of crumblingFloors) {
+            if (cf.state === "SHAKING") {
+              cf.timer -= dt;
+              cf.group.position.x = cf.basePos.x + (Math.random() - 0.5) * 0.14;
+              cf.group.position.z = cf.basePos.z + (Math.random() - 0.5) * 0.14;
+              if (cf.timer <= 0) {
+                cf.state = "FALLEN";
+                cf.timer = 3.5;
+                cf.fallVel = 0;
+                cf.collider.active = false;
+              }
+            } else if (cf.state === "FALLEN") {
+              cf.fallVel += 18 * dt;
+              cf.group.position.y -= cf.fallVel * dt;
+              cf.timer -= dt;
+              if (cf.timer <= 0) {
+                cf.state = "IDLE";
+                cf.group.position.copy(cf.basePos);
+                cf.collider.active = true;
+              }
+            }
+          }
+
+          // Timed Spike Traps
+          for (const st of spikeTraps) {
+            const cycle = (elapsedTime + st.phaseOffset) % 3.2;
+            const warning = cycle >= 1.5 && cycle < 2.1;
+            const up = cycle >= 2.1;
+            st.active = up;
+            const targetY = up ? 0.52 : warning ? -0.22 : -0.52;
+            st.spikesGroup.position.y = THREE.MathUtils.lerp(
+              st.spikesGroup.position.y,
+              targetY,
+              15 * dt
+            );
+            st.warnMat.emissive.setHex(up ? 0x991b1b : warning ? 0xd97706 : 0x000000);
+          }
+
+          // Checkpoints Activation
+          for (const cp of checkpoints) {
+            if (!cp.lit && player.pos.distanceTo(cp.triggerPos) < 2.6) {
+              cp.lit = true;
+              cp.flameMat.color.setHex(0xffb347);
+              cp.light.intensity = 1.8;
+              player.spawnPos.copy(cp.pos);
+              showStatusBanner("Checkpoint Lit: " + cp.label);
+              playSound("chime");
+            }
+          }
+
+          // Flickering Torches
+          for (const t of torches) {
+            if (t.lit) {
+              t.flame.rotation.y += dt * 2.5;
+              const s = 0.9 + Math.sin(elapsedTime * 11 + t.pos.x) * 0.14;
+              t.flame.scale.set(0.8 * s, 1.4 * s, 0.8 * s);
+            }
+          }
+
+          // Relics Bobbing & Collection
+          for (const r of relics) {
+            if (r.collected) continue;
+            r.gem.rotation.y += dt * 1.8;
+            r.ring.rotation.y -= dt * 1.2;
+            r.ring.rotation.x = Math.sin(elapsedTime * 2) * 0.4;
+            r.gem.position.y = 1.45 + Math.sin(elapsedTime * 2.6) * 0.12;
+
+            if (!r.locked && player.pos.distanceTo(r.pos) < 1.85) {
+              r.collected = true;
+              r.gem.visible = false;
+              r.ring.visible = false;
+              r.glow.intensity = 0;
+              collectedRelicsCount++;
+              relicCounterEl.textContent = `${collectedRelicsCount} / 3`;
+              document.getElementById(`slot-${r.slotIndex}`).classList.add("collected");
+
+              // Light corresponding socket on the Sanctum Door
+              doorSockets[r.slotIndex].color.setHex(0xfcd34d);
+              doorSockets[r.slotIndex].emissive.setHex(0xf59e0b);
+              doorSockets[r.slotIndex].emissiveIntensity = 1.4;
+
+              playSound("relic");
+              if (collectedRelicsCount < 3) {
+                showStatusBanner(`Collected ${r.name} (${collectedRelicsCount}/3)`);
+                objectiveEl.textContent = `Recover ${3 - collectedRelicsCount} more sacred relic${
+                  3 - collectedRelicsCount > 1 ? "s" : ""
+                } to unseal the North Sanctum.`;
+              } else {
+                sanctumUnlocked = true;
+                doorLeftCol.active = false;
+                doorRightCol.active = false;
+                showStatusBanner("All 3 Relics Found — The Sanctum Door Opens!");
+                objectiveEl.textContent =
+                  "Enter the unsealed North Sanctum and claim the Heart of Surya.";
+              }
+            }
+          }
+
+          // Hoysala Gold Treasures Bobbing & Collection
+          for (const tr of treasures) {
+            if (tr.collected) continue;
+            tr.group.rotation.y += dt * 2.2;
+            tr.group.position.y = tr.pos.y + Math.sin(elapsedTime * 3.1 + tr.pos.x) * 0.11;
+            if (player.pos.distanceTo(tr.pos) < 1.75) {
+              tr.collected = true;
+              tr.group.visible = false;
+              collectedTreasuresCount++;
+              treasureCounterEl.textContent = `${collectedTreasuresCount} / 8`;
+              playSound("chime");
+              showStatusBanner(`Hoysala Gold Treasure Found (${collectedTreasuresCount}/8)`);
+            }
+          }
+
+          // Sanctum Door Opening Animation
+          if (sanctumUnlocked) {
+            doorLeftCol.mesh.position.x = THREE.MathUtils.lerp(
+              doorLeftCol.mesh.position.x,
+              -3.9,
+              3.5 * dt
+            );
+            doorRightCol.mesh.position.x = THREE.MathUtils.lerp(
+              doorRightCol.mesh.position.x,
+              3.9,
+              3.5 * dt
+            );
+          }
+
+          // Final Goal Check (Heart of Surya)
+          heartGem.rotation.y += dt * 1.4;
+          heartHalo.rotation.y -= dt * 1.1;
+          heartHalo.rotation.x += dt * 0.6;
+
+          if (
+            sanctumUnlocked &&
+            !gameWon &&
+            player.pos.distanceTo(heartGroup.position) < 2.2
+          ) {
+            gameWon = true;
+            gameState = "WON";
+            playSound("solve");
+            if (document.exitPointerLock) {
+              try {
+                document.exitPointerLock();
+              } catch (_) {}
+            }
+            const mins = Math.floor(runTimer / 60);
+            const secs = Math.floor(runTimer % 60);
+            document.getElementById("win-time").textContent = `${mins}:${
+              secs < 10 ? "0" : ""
+            }${secs}`;
+            document.getElementById("win-deaths").textContent = String(player.deaths);
+            document.getElementById("win-treasures").textContent = `${collectedTreasuresCount} / 8`;
+            hudEl.classList.remove("active");
+            winScreen.classList.remove("hidden");
+          }
+
+          // Nearby Interaction Prompt Check
+          let activePrompt = "";
+          let canInteract = false;
+          if (player.state === "CLIMBING") {
+            activePrompt = touchInput.enabled
+              ? "Stick Up/Down to Climb · Jump to Leap Off"
+              : "W / S to Climb Vine · Space to Jump Off";
+          } else if (player.state === "LEDGE_GRAB") {
+            activePrompt = touchInput.enabled
+              ? "Stick Up or Jump to Pull Up · Down to Drop"
+              : "Press W or Space to Pull Up · S to Drop";
+          } else if (player.state === "SWINGING") {
+            activePrompt = touchInput.enabled
+              ? "Stick to Swing · Jump to Leap · Grapple to Drop"
+              : "WASD to Swing · Space to Leap · F to Drop";
+          } else {
+            let bestDist = Infinity;
+            let bestObj = null;
+            for (const item of interactables) {
+              const d = player.pos.distanceTo(item.pos);
+              if (d < item.radius && d < bestDist) {
+                bestDist = d;
+                bestObj = item;
+              }
+            }
+            if (bestObj) {
+              canInteract = true;
+              activePrompt = touchInput.enabled
+                ? bestObj.prompt.replace("Press E", "Tap Use")
+                : bestObj.prompt;
+              if (interactPressed) {
+                bestObj.onInteract();
+              }
+            }
+          }
+          interactPressed = false;
+          if (btnTouchInteractEl) {
+            btnTouchInteractEl.classList.toggle("ready", canInteract);
+          }
+
+          if (activePrompt) {
+            interactPromptEl.textContent = activePrompt;
+            interactPromptEl.classList.add("visible");
+          } else {
+            interactPromptEl.classList.remove("visible");
+          }
+
+          // Animate God Rays & Floating Particles
+          for (const gr of godRays) {
+            gr.mat.opacity =
+              gr.baseOpacity + Math.sin(elapsedTime * 0.9 + gr.phase) * 0.06;
+          }
+          const ffPos = fireflyGeo.attributes.position;
+          for (let i = 0; i < fireflyCount; i++) {
+            const seed = fireflySeeds[i];
+            ffPos.setY(i, ffPos.getY(i) + Math.sin(elapsedTime * 1.5 + seed) * 0.008);
+            ffPos.setX(i, ffPos.getX(i) + Math.cos(elapsedTime * 0.7 + seed) * 0.006);
+          }
+          ffPos.needsUpdate = true;
+
+          const dpPos = dustGeo.attributes.position;
+          for (let i = 0; i < dustCount; i++) {
+            let ny = dpPos.getY(i) + 0.004;
+            if (ny > 10.5) ny = 0.4;
+            dpPos.setY(i, ny);
+          }
+          dpPos.needsUpdate = true;
+        }
+
+        // Update 3D Screen-Projected Reticles (Grapple Anchor & Enemy Stealth/Alert Marker)
+        function updateScreenMarkers() {
+          if (gameState !== "PLAYING") {
+            grappleReticleEl.classList.remove("visible");
+            enemyMarkerEl.classList.remove("visible");
+            return;
+          }
+
+          camera.updateMatrixWorld();
+
+          // Grapple Reticle
+          let showGrapple = false;
+          if (player.state !== "SWINGING" && player.state !== "CLIMBING") {
+            const bestGp = findBestGrapplePoint();
+            if (bestGp) {
+              _projVec.copy(bestGp.pos).project(camera);
+              if (_projVec.z > -1 && _projVec.z < 1) {
+                const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+                const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+                if (sx >= 24 && sx <= window.innerWidth - 24 && sy >= 24 && sy <= window.innerHeight - 24) {
+                  grappleReticleEl.style.left = `${sx}px`;
+                  grappleReticleEl.style.top = `${sy}px`;
+                  showGrapple = true;
+                }
+              }
+            }
+          }
+          grappleReticleEl.classList.toggle("visible", showGrapple);
+          if (btnTouchGrappleEl) {
+            btnTouchGrappleEl.classList.toggle(
+              "ready",
+              showGrapple || player.state === "SWINGING"
+            );
+          }
+
+          // Enemy Stealth Takedown / Alert Marker
+          let markedEnemy = null;
+          let markerStealth = false;
+          let bestDist = Infinity;
+
+          for (const en of enemies) {
+            if (en.state === "DOWN") continue;
+            const d = player.pos.distanceTo(en.pos);
+            if (en.state === "PATROL" && d < 3.2 && Math.abs(en.pos.y - player.pos.y) < 1.5) {
+              const enForwardX = Math.sin(en.yaw);
+              const enForwardZ = Math.cos(en.yaw);
+              const behindDot = (player.pos.x - en.pos.x) * enForwardX + (player.pos.z - en.pos.z) * enForwardZ;
+              if (behindDot < 0.25 && d < bestDist) {
+                bestDist = d;
+                markedEnemy = en;
+                markerStealth = true;
+              }
+            } else if (en.state === "CHASE" && d < 18 && !markerStealth && d < bestDist) {
+              bestDist = d;
+              markedEnemy = en;
+            }
+          }
+
+          let showEnemyMarker = false;
+          if (markedEnemy) {
+            _projVec.set(markedEnemy.pos.x, markedEnemy.pos.y + 2.25, markedEnemy.pos.z).project(camera);
+            if (_projVec.z > -1 && _projVec.z < 1) {
+              const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+              const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+              if (sx >= 24 && sx <= window.innerWidth - 24 && sy >= 24 && sy <= window.innerHeight - 24) {
+                enemyMarkerEl.style.left = `${sx}px`;
+                enemyMarkerEl.style.top = `${sy}px`;
+                enemyMarkerEl.textContent = markerStealth
+                  ? touchInput.enabled
+                    ? "Tap Strike: Takedown"
+                    : "[Q] Stealth Takedown"
+                  : markedEnemy.attackWindup > 0
+                  ? touchInput.enabled
+                    ? "DODGE!"
+                    : "DODGE [C]!"
+                  : "!";
+                enemyMarkerEl.classList.toggle("stealth", markerStealth);
+                showEnemyMarker = true;
+              }
+            }
+          }
+          enemyMarkerEl.classList.toggle("visible", showEnemyMarker);
+        }
+
+        // Resize & Orientation Change Handler
+        function handleResize() {
+          const w = Math.max(1, window.innerWidth);
+          const h = Math.max(1, window.innerHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+
+        // Main Game Loop with Software-WebGL Pacing Safety
+        const clock = new THREE.Clock();
+        let frameId = 0;
+
+        function afterDraw(cb) {
+          const gl = renderer.getContext();
+          if (gl && gl.fenceSync) {
+            const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            gl.flush();
+            const poll = () => {
+              const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+              if (st === gl.UNSIGNALED) {
+                frameId = window.setTimeout(poll, 5);
+              } else {
+                if (sync) gl.deleteSync(sync);
+                frameId = window.setTimeout(cb, 75);
+              }
+            };
+            frameId = window.setTimeout(poll, 5);
+          } else {
+            frameId = window.setTimeout(cb, 75);
+          }
+        }
+
+        function tick() {
+          const dt = Math.min(clock.getDelta(), 0.05);
+
+          if (gameState === "TITLE") {
+            // Cinematic sunset orbit over the temple complex on the title screen
+            elapsedTime += dt;
+            const orbitAngle = elapsedTime * 0.12;
+            camera.position.set(
+              Math.sin(orbitAngle) * 34,
+              14,
+              Math.cos(orbitAngle) * 34 - 4
+            );
+            camera.lookAt(0, 3.5, -8);
+          } else if (gameState === "PLAYING") {
+            updatePlayer(dt);
+            updateEnemies(dt);
+            updateWorldAndGameplay(dt);
+            updateCamera(dt);
+            updateScreenMarkers();
+          } else {
+            updateWorldAndGameplay(dt);
+            updateScreenMarkers();
+          }
+
+          renderer.render(scene, camera);
+
+          if (isSoftwareGl) afterDraw(tick);
+          else frameId = requestAnimationFrame(tick);
+        }
+
+        // Pre-warm shaders on desktop hardware GPU
+        if (!isSoftwareGl && !isMobileDevice && renderer.compile) {
+          try {
+            renderer.compile(scene, camera);
+          } catch (_) {}
+        }
+        tick();
+      })();
+    </script>
+  </body>
+</html>
